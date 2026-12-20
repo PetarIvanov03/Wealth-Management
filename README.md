@@ -73,19 +73,37 @@ There is no server of our own. The browser decrypts the data, fetches prices and
 ## 🚀 Getting started
 
 <details>
-<summary><b>1. Supabase project</b></summary>
+<summary><b>1. Local database</b></summary>
 <br />
 
-1. Create a new Supabase project.
-2. Open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql) on the empty project.
-3. Create the account: **Authentication → Users → Add user**.
-4. In **Authentication**, turn off *Allow new users to sign up*.
-5. Turn on 2FA for Supabase and GitHub.
+Needs Docker Desktop and Node.js. The Supabase CLI runs through `npx`.
+
+```bash
+npx supabase start      # local Postgres, Auth, API, Edge Functions and Studio
+npx supabase db reset   # apply supabase/migrations/ and the made-up supabase/seed.sql
+npx supabase stop
+```
+
+Studio (the database UI) is at http://127.0.0.1:54323. The local seed creates a test user; its login is in [`supabase/seed.sql`](supabase/seed.sql).
 
 </details>
 
 <details>
-<summary><b>2. Frontend</b></summary>
+<summary><b>2. Production Supabase project</b></summary>
+<br />
+
+1. Create a new Supabase project.
+2. Apply the migrations: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
+3. Create the account: **Authentication → Users → Add user**.
+4. In **Authentication**, turn off *Allow new users to sign up*.
+5. Turn on 2FA for Supabase and GitHub.
+
+Never run `supabase/seed.sql` on production: it is made-up data for local development.
+
+</details>
+
+<details>
+<summary><b>3. Frontend</b></summary>
 <br />
 
 Not built yet. It will live in `frontend/` and deploy to GitHub Pages.
@@ -98,12 +116,13 @@ Not built yet. It will live in `frontend/` and deploy to GitHub Pages.
 | :-- | :-- | :-- |
 | [README.md](README.md) | everyone | This page |
 | [CLAUDE.md](CLAUDE.md) | AI-assisted development | Architecture, rules and conventions in detail |
-| [supabase/schema.sql](supabase/schema.sql) | setup | Tables and Row Level Security |
+| [supabase/migrations/](supabase/migrations/) | setup | Tables and Row Level Security, as migrations |
+| [supabase/seed.sql](supabase/seed.sql) | local development | Made-up data for the local database |
 
 ## 📁 Project structure
 
 ```
-supabase/            schema.sql
+supabase/            config.jsonc (local stack), migrations/, seed.sql (made-up)
 docs/                logo and screenshots for the docs (made-up data only)
 frontend/            the app (not yet)
 ```

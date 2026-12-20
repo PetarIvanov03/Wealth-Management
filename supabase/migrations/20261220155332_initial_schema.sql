@@ -1,9 +1,12 @@
--- Wealth Management: database schema (Supabase / Postgres).
+-- Wealth Management: initial schema (Supabase / Postgres).
 --
--- Run once in the Supabase SQL editor on an empty project.
--- No seed data here: accounts, instruments and pies are personal and are added
--- separately; anything with a `payload` is created from the app, because the
--- payload is encrypted in the browser.
+-- First migration. Applied locally by `npx supabase db reset` and to
+-- production by `npx supabase db push`. Until it has been applied to
+-- production it may still be edited in place; after that, every change is a
+-- new migration file.
+-- No seed data here: local made-up data is in supabase/seed.sql; anything with
+-- a `payload` is created from the app, because the payload is encrypted in the
+-- browser.
 --
 -- Conventions:
 -- - Every table with personal data has user_id and RLS (user_id = auth.uid()).

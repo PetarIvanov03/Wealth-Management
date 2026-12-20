@@ -19,7 +19,21 @@ Personal data (holdings, seed) lives in `../Wealth-Management-Private/`. Read it
 - **Liabilities**: loans, leasing; subtracted.
 - **Pies**: instruments grouped with target weights; positions keep an optional `pie_id`. Dashboard shows pie value, P/L and current vs. target weights.
 
-## Database (`supabase/schema.sql`; do not change it without asking)
+## Databases and environments
+
+| Where | What | Data | Used by |
+| :-- | :-- | :-- | :-- |
+| Local Supabase stack (Docker, `npx supabase start`) | development database | made-up, from `supabase/seed.sql` | `feature/*`, `develop`, `release/*` |
+| Supabase cloud project | production | real, created in the app; real seed from the private repo | `main` |
+
+- The Supabase CLI runs through `npx supabase ...` (not installed globally). Local Studio: http://127.0.0.1:54323.
+- Schema = `supabase/migrations/*.sql`, applied in filename order. `npx supabase db reset` rebuilds the local database from migrations + `supabase/seed.sql`.
+- **Until a migration is applied to production it may be edited in place** (the schema is still a draft). After that, every change is a **new** migration file; never edit an applied one.
+- Production gets migrations only through `npx supabase db push` (or the SQL Editor), run by the user, before the release merge into `main`.
+- `supabase/seed.sql` is made-up data and never runs on production. It includes a local-only test user.
+- Do not change `supabase/config.jsonc` without asking.
+
+## Database schema (`supabase/migrations/`; do not change it without asking)
 
 - `user_keys(user_id, kdf_salt, kdf_iterations, wrapped_dek)`
 - `accounts(kind: broker|dealer|bank|physical|other)`, `instruments(asset_type: etf|gold, symbol, exchange, api_symbol unique per user, isin, currency)`, `gold_products(grams_per_unit, buyback_discount_pct)`, `pies`, `pie_slices(target_weight_pct)`
@@ -62,9 +76,25 @@ Payload contents (JSON before encryption):
 - Investments = ETF + gold (+ car if included). Net worth = ETF + gold + cash + (car if `include_in_total`) − liabilities.
 - P/L vs. purchase price, computed on every open.
 
+## Branching (Gitflow)
+
+| Branch | From | Merges into | Purpose |
+| :-- | :-- | :-- | :-- |
+| `main` | — | — | Production: what is deployed to GitHub Pages. Only release and hotfix merges. |
+| `develop` | `main` | — | Integration; the default branch and the base for PRs. |
+| `feature/<name>` | `develop` | `develop` | One feature or fix per branch. |
+| `release/<version>` | `develop` | `main` and `develop` | Final checks and version bump before a release; tag `v<version>` on `main`. |
+| `hotfix/<name>` | `main` | `main` and `develop` | Urgent fix to production. |
+
+- Never commit directly to `main` or `develop`; work on a `feature/*` (or `hotfix/*`) branch and merge through a PR.
+- Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable.
+- A release that changes the database needs its migration run in Supabase **before** the merge into `main`. Say so in the PR and wait for the user to confirm.
+- After a schema change, the private repo's `seed.sql` must still run against it; update it there in the same step.
+
 ## Ask first (always)
 
-1. **Commit and push.** Never on your own, not even at the end of a task. Show what changed, propose a message, ask. Commit only when the user says so; push only when they also say push. One approval = one commit.
+1. **Commit.** Never on your own, not even at the end of a task. Show what changed, propose a message, ask. Commit only when the user says so. One approval = one commit.
+   **Push** needs no extra approval: push every approved commit right away (`git push -u origin <branch>`), on any branch except `main`. Never push to `main` (a `pre-push` hook and `.claude/settings.json` block it) and never use `--no-verify`. Never open or merge a pull request; the user does that, and a merge into `main` deploys.
 2. **Database schema and RLS.** Any change to tables, columns, constraints or policies: explain what breaks and the migration, then wait.
 3. **Encryption.** Any change to the algorithm, key derivation, iterations, payload format, the `v1` prefix or what is encrypted: existing ciphertext must stay readable. Explain and wait.
 4. **When unsure**, ask one short question with your recommendation first.
