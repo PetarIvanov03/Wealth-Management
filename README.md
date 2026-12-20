@@ -117,7 +117,17 @@ Never run `supabase/seed.sql` on production.
 <summary><b>3. Frontend</b></summary>
 <br />
 
-Not built yet. It will live in `frontend/`, with `frontend/.env.local` (git-ignored) holding the local Supabase URL and anon key from `npx supabase start`.
+Vite + React + TypeScript in `frontend/`. Needs Node.js 22.22 or newer.
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env.local   # then paste the anon key from `npx supabase status`
+npm run dev                  # http://localhost:5173  (demo: http://localhost:5173/#/demo)
+npm test                     # unit tests (also run in CI)
+npm run test:local           # integration tests against the local Docker stack
+npm run build                # typecheck + production build (adds the CSP meta tag)
+```
 
 </details>
 
@@ -156,7 +166,7 @@ supabase/
   functions/           Edge Functions (get-quotes, admin; not yet) and .env.example
 sample-data/           demo.json: made-up data in the import format
 docs/                  logo and screenshots (made-up data only)
-frontend/              the app (not yet)
+frontend/              the app: Vite + React + TypeScript
 ```
 
 ## 🗺️ Roadmap
