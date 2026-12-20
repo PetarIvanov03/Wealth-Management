@@ -2,8 +2,8 @@
 
 # Wealth Management
 
-**A private, single-user net worth tracker.**<br />
-ETFs, gold, cash and other assets in one place, encrypted in the browser before they ever reach the database.
+**A private net worth tracker for a few people, encrypted in the browser.**<br />
+ETFs, gold, cash, savings, a car, loans: all in one place. The database only ever sees ciphertext.
 
 ![Status: planning](https://img.shields.io/badge/status-planning-8a8f98?style=for-the-badge)
 
@@ -14,46 +14,52 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 <br />
 
 > [!NOTE]
-> Early stage: the design and the database schema are done, the app is not built yet. Screenshots will come from a demo build with made-up data.
+> Early stage: the design and the database schema are done, the app is not built yet. Screenshots will come only from the demo, with made-up data.
 
 ## ✨ Highlights
 
 **What it tracks**
-- 📈 **ETFs:** buys and sells entered by hand; current value from live market prices, including instruments quoted in GBP.
-- 🥇 **Gold bars:** grams × spot price in EUR/g, minus the dealer's buyback discount per bar size, so the value is what you would actually get.
-- 💶 **Cash, a car and other assets:** manual values with history. The car can be left out of the total.
-- 📉 **Liabilities:** loans and leasing, subtracted from the total.
-- 🥧 **Pies:** groups of ETFs with target weights; the dashboard compares current weights with the targets.
+- 🧩 **Flexible asset types:** ETFs, gold bars, cash, savings accounts with interest, vehicles and liabilities out of the box. Each type is a rules document (valuation method, fields, allowed entries), so a new type that fits an existing method (silver, crypto, stocks) needs no code change.
+- 📈 **Market-priced assets:** quantity × live price, including instruments quoted in GBP.
+- 🥇 **Gold and other metals:** grams × spot price in EUR/g, minus a buyback discount per bar size, so the value is what you would actually get.
+- 💶 **Savings with interest:** deposits, withdrawals, rate changes and balance sync points; interest accrues daily.
+- 🚗 **Manual valuations and liabilities:** a car (optionally left out of the total), loans and leasing.
+- 🥧 **Groups:** assets with target weights (e.g. a pie); current vs. target weights at a glance.
 
 **What it shows**
-- 🧮 **Net worth** = all assets + cash − liabilities, plus the investments subtotal.
-- ± **Profit and loss** against the purchase price (average cost).
+- 🧮 **Net worth** with a breakdown into investments, cash, other and liabilities.
+- ± **Results**, per asset and in total: Invested, Sold/received, Current value, and Result = current value + sold − invested.
 - 📅 **Monthly snapshots** for a net worth chart over time.
+- 🎮 **Demo** at `#/demo`: the full app on made-up data, with no database, no login and no price calls.
 
 **Built to be trusted**
-- 🔐 **End-to-end encrypted amounts:** quantities, prices, amounts, names and notes are encrypted with AES-GCM in the browser. The database only stores ciphertext.
-- 🔑 **Separate passphrase:** the encryption key comes from its own passphrase, not the login password, and lives only in memory.
-- ⏱️ **Auto-lock** when the tab closes and after 15 minutes of inactivity.
-- 🛡️ **Row Level Security** on every table; sign-ups are turned off once the account exists.
-- 🚫 **No keys in the browser:** market data API keys live in Supabase secrets, behind an Edge Function.
+- 🔐 **Encrypted in the browser:** names, quantities, prices, amounts and notes are encrypted with AES-GCM before they leave the device.
+- 🔑 **Separate passphrase and a recovery code:** the data key comes from its own passphrase (not the login password) and lives only in memory. A one-time recovery code is the only way back if the passphrase is forgotten.
+- ⏱️ **Auto-lock** on reload and after 5 minutes of inactivity.
+- 👥 **Multi-user with an admin area:** the admin creates users and resets login passwords, but can never read anyone's data.
+- 🗑️ **Soft delete and an audit log:** nothing is hard-deleted by users; every change is logged as ciphertext.
+- 💾 **Backup and export:** encrypted backup and restore, plus a readable export in the import format.
+- 🛡️ **Row Level Security** on every table, no public sign-ups, strict Content Security Policy, no third-party scripts at runtime.
 
 ## 🧱 How it is built
 
 | Layer | Choice |
 | :-- | :-- |
 | Frontend | React + Vite, `HashRouter` (static hosting) |
+| Data access | One data-source interface: `SupabaseDataSource` (real) and `DemoDataSource` (in memory) |
 | Encryption | Web Crypto API: AES-GCM, PBKDF2-SHA256 |
 | Backend | Supabase: Postgres, Auth, Row Level Security, Edge Functions |
-| Market data | EODHD (ETFs), Yahoo Finance (fallback), MetalCharts (gold), Frankfurter (FX) |
-| Hosting | GitHub Pages |
+| Market data | Freshness layer: Yahoo Finance, xaus.com. Official base: EODHD, Alpha Vantage, MetalCharts, API Ninjas, Frankfurter (ECB) |
+| Hosting | GitHub Pages, deployed by GitHub Actions |
 
 ```mermaid
 flowchart LR
-  B[Browser<br/>React + Web Crypto] -->|email + password| A[Supabase Auth]
+  B[Browser<br/>React + Web Crypto] -->|username + password| A[Supabase Auth]
   B -->|ciphertext only| P[(Postgres<br/>Row Level Security)]
   B -->|get-quotes| F[Edge Function]
-  F -->|30-min cache| P
-  F -->|API keys from secrets| M[Price and FX APIs]
+  F -->|shared cache| P
+  F -->|keys from secrets| M[Price and FX APIs]
+  D[Demo<br/>DemoDataSource] -.->|no network| B
 ```
 
 There is no server of our own. The browser decrypts the data, fetches prices and computes every total itself.
@@ -62,43 +68,48 @@ There is no server of our own. The browser decrypts the data, fetches prices and
 <summary><b>Design decisions</b></summary>
 <br />
 
-- **Encrypt in the browser.** Sensitive fields go into one `payload` column per row, stored as `v1:<iv>:<ciphertext>`. Tickers, asset types, dates, market prices and ids stay in plain text, because queries and sorting need them.
-- **Two keys.** A random data key (DEK) encrypts the data. It is itself encrypted with a key derived from the passphrase (KEK, PBKDF2-SHA256, 600,000 iterations, random salt). Changing the passphrase re-encrypts only the DEK. A wrong passphrase fails to decrypt, and a forgotten one means the data is gone.
-- **Totals in the browser.** The server cannot read the numbers, so it cannot add them up. The monthly snapshot is created by the app on the first open of a new month, not by a cron job.
-- **No price history.** Prices are fetched on open through the `get-quotes` Edge Function and kept as a 30-minute cache, one row per symbol. Order: fresh cache → new price from the API → stale cache (shown with its time) → a manual price.
-- **Average cost.** A sale reduces the quantity and keeps the average price. Prices quoted in pence (GBX) are divided by 100 and treated as GBP.
+- **Encrypt in the browser.** Sensitive values go into one `payload` column per row, stored as `v1:<iv>:<ciphertext>`. Type codes, dates, ids, tickers and market prices stay in plain text, because queries and sorting need them.
+- **Two keys plus recovery.** A random data key (DEK) encrypts the data. It is wrapped twice: with a key derived from the passphrase (PBKDF2-SHA256, 600,000 iterations, random salt) and with a key derived from the recovery code. Changing the passphrase re-wraps only the DEK.
+- **Rules, not tables, per asset type.** Holdings live in one `assets` table and everything that happens to them in one `entries` table. Each type's `rules` pick one of a few built-in valuation methods (`fixed_amount`, `quantity_x_price`, `quantity_x_price_discount`, `manual_valuation`, `interest_accrual`, `liability`). Optional formulas run in a sandboxed expression evaluator, never `eval()`. Forms are generated from the rules.
+- **Totals in the browser.** The server cannot read the numbers, so it cannot add them up. The monthly snapshot is created by the app on the first open of a month and never changes afterwards.
+- **Prices: freshness layer + official base.** Each symbol is tried in this order: fresh cache → freshness layer (near-live, best effort) → official base (always available, end-of-day or hourly) → stale cache with its time → a manual price. The UI always shows a price's source and time. Prices in pence (GBX) are divided by 100.
+- **Usernames, no e-mail.** Users log in with a username that maps to a placeholder address. No e-mails are ever sent.
+- **Keep-alive.** A weekly scheduled action calls a tiny database function so the free production project never pauses.
 
 </details>
 
 ## 🚀 Getting started
 
 <details>
-<summary><b>1. Local database</b></summary>
+<summary><b>1. Local stack (Docker)</b></summary>
 <br />
 
-Needs Docker Desktop and Node.js. The Supabase CLI runs through `npx`.
+Every branch except `main` runs against the local Supabase stack. Needs Docker Desktop and Node.js; the Supabase CLI runs through `npx`.
 
 ```bash
 npx supabase start      # local Postgres, Auth, API, Edge Functions and Studio
-npx supabase db reset   # apply supabase/migrations/ and the made-up supabase/seed.sql
+npx supabase db reset   # apply supabase/migrations/ and supabase/seed.sql
 npx supabase stop
 ```
 
-Studio (the database UI) is at http://127.0.0.1:54323. The local seed creates a test user; its login is in [`supabase/seed.sql`](supabase/seed.sql).
+- Studio (the database UI): http://127.0.0.1:54323.
+- [`supabase/seed.sql`](supabase/seed.sql) creates two local test users (`admin` and `user`); their local-only logins are in the file. It creates no portfolio data.
+- Portfolio test data: import [`sample-data/demo.json`](sample-data/demo.json) through the Import screen with a local test passphrase.
+- Edge Function keys: copy [`supabase/functions/.env.example`](supabase/functions/.env.example) to `supabase/functions/.env`.
 
 </details>
 
 <details>
-<summary><b>2. Production Supabase project</b></summary>
+<summary><b>2. Production</b></summary>
 <br />
 
-1. Create a new Supabase project.
-2. Apply the migrations: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
-3. Create the account: **Authentication → Users → Add user**.
-4. In **Authentication**, turn off *Allow new users to sign up*.
+1. Create a Supabase project. In **Authentication**, turn off public sign-ups and e-mail confirmation.
+2. Migrations are applied by CI on every merge to `main` (`supabase db push`).
+3. Create the first user and set `"role": "admin"` in its app metadata once, by hand. Further users are created from the admin area.
+4. Set the Edge Function secrets (`npx supabase secrets set ...`).
 5. Turn on 2FA for Supabase and GitHub.
 
-Never run `supabase/seed.sql` on production: it is made-up data for local development.
+Never run `supabase/seed.sql` on production.
 
 </details>
 
@@ -106,9 +117,24 @@ Never run `supabase/seed.sql` on production: it is made-up data for local develo
 <summary><b>3. Frontend</b></summary>
 <br />
 
-Not built yet. It will live in `frontend/` and deploy to GitHub Pages.
+Not built yet. It will live in `frontend/`, with `frontend/.env.local` (git-ignored) holding the local Supabase URL and anon key from `npx supabase start`.
 
 </details>
+
+### Where secrets live
+
+| Secret | Production | Local (Docker) |
+| :-- | :-- | :-- |
+| Price API keys | Supabase project secrets | `supabase/functions/.env` (git-ignored) |
+| Service role key | only inside Supabase | printed by `supabase start` |
+| Supabase URL + anon key (public by design) | GitHub Actions variables | `frontend/.env.local` (git-ignored) |
+| Access token + project ref (for `db push`) | GitHub Actions secrets | not needed |
+
+## 🔁 Workflow
+
+- **Git flow:** `feature/*` → `develop` → `release/*` → `main`, plus `hotfix/*` from `main`.
+- **CI/CD:** every branch runs the tests; a merge to `main` builds and deploys to GitHub Pages and applies the migrations to production.
+- **Migrations:** schema changes are files in `supabase/migrations/`, checked with `supabase db reset` before merging to `develop`.
 
 ## 📚 Documentation
 
@@ -116,24 +142,31 @@ Not built yet. It will live in `frontend/` and deploy to GitHub Pages.
 | :-- | :-- | :-- |
 | [README.md](README.md) | everyone | This page |
 | [CLAUDE.md](CLAUDE.md) | AI-assisted development | Architecture, rules and conventions in detail |
-| [supabase/migrations/](supabase/migrations/) | setup | Tables and Row Level Security, as migrations |
-| [supabase/seed.sql](supabase/seed.sql) | local development | Made-up data for the local database |
+| [supabase/migrations/](supabase/migrations/) | setup | Tables, Row Level Security, audit log, keep-alive |
+| [supabase/seed.sql](supabase/seed.sql) | local development | Local test users |
+| [sample-data/demo.json](sample-data/demo.json) | demo, local testing | Made-up data in the import format |
 
 ## 📁 Project structure
 
 ```
-supabase/            config.jsonc (local stack), migrations/, seed.sql (made-up)
-docs/                logo and screenshots for the docs (made-up data only)
-frontend/            the app (not yet)
+supabase/
+  config.jsonc         local stack configuration
+  migrations/          the schema, as migrations
+  seed.sql             local test users (Docker only)
+  functions/           Edge Functions (get-quotes, admin; not yet) and .env.example
+sample-data/           demo.json: made-up data in the import format
+docs/                  logo and screenshots (made-up data only)
+frontend/              the app (not yet)
 ```
 
 ## 🗺️ Roadmap
 
-1. Check that the price APIs cover every exchange needed (Xetra, LSE, Euronext Amsterdam).
-2. Encryption module.
-3. Frontend: login → unlock → dashboard → trade entry → history.
-4. Demo build with made-up data, then screenshots.
-5. Later: import positions from the broker's API.
+1. Verify the price sources for every exchange needed (Xetra, LSE, Euronext Amsterdam).
+2. Project structure and the data-source interface (Supabase + Demo).
+3. Login, then the encryption module (setup, unlock, recovery).
+4. Rules engine and valuation methods.
+5. Dashboard, entry forms, history and snapshots, backup and export.
+6. Admin area, CI/CD and keep-alive.
 
 <br />
 

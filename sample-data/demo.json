@@ -1,0 +1,59 @@
+{
+  "format": "wealth-management-import",
+  "version": 1,
+  "note": "Made-up sample data for the demo and for local testing. Every name, ticker and amount is invented.",
+  "accounts": [
+    { "key": "broker", "name": "Demo Broker", "kind": "broker" },
+    { "key": "dealer", "name": "Demo Metals", "kind": "dealer" },
+    { "key": "bank", "name": "Demo Bank", "kind": "bank" },
+    { "key": "home", "name": "Home", "kind": "physical" }
+  ],
+  "instruments": [
+    { "key": "wrld", "symbol": "WRLD", "exchange": "XETRA", "apiSymbol": "WRLD.XETRA", "isin": null, "name": "Demo World Equity Acc", "currency": "EUR", "priceSource": "eodhd" },
+    { "key": "eurq", "symbol": "EURQ", "exchange": "XETRA", "apiSymbol": "EURQ.XETRA", "isin": null, "name": "Demo Europe Equity Acc", "currency": "EUR", "priceSource": "eodhd" },
+    { "key": "useq", "symbol": "USEQ", "exchange": "LSE", "apiSymbol": "USEQ.LSE", "isin": null, "name": "Demo US Equity Acc", "currency": "GBP", "priceSource": "eodhd" },
+    { "key": "xau", "symbol": "XAU", "exchange": null, "apiSymbol": "XAU", "isin": null, "name": "Gold", "currency": "EUR", "priceSource": "metalcharts" }
+  ],
+  "assets": [
+    { "key": "a-wrld", "type": "etf", "account": "broker", "instrument": "wrld", "name": "Demo World Equity", "note": "" },
+    { "key": "a-eurq", "type": "etf", "account": "broker", "instrument": "eurq", "name": "Demo Europe Equity", "note": "" },
+    { "key": "a-useq", "type": "etf", "account": "broker", "instrument": "useq", "name": "Demo US Equity", "note": "" },
+    { "key": "a-gold-1g", "type": "gold", "account": "dealer", "instrument": "xau", "name": "1 g bars", "gramsPerUnit": 1, "discountPct": 6, "note": "" },
+    { "key": "a-gold-10g", "type": "gold", "account": "dealer", "instrument": "xau", "name": "10 g bar", "gramsPerUnit": 10, "discountPct": 3, "note": "" },
+    { "key": "a-wallet", "type": "cash", "account": "home", "name": "Wallet", "note": "" },
+    { "key": "a-savings", "type": "savings_account", "account": "bank", "name": "Demo savings", "note": "" },
+    { "key": "a-car", "type": "vehicle", "account": "home", "name": "Car", "includeInTotal": true, "note": "" },
+    { "key": "a-loan", "type": "liability", "account": "bank", "name": "Demo loan", "note": "" }
+  ],
+  "entries": [
+    { "key": "e1", "asset": "a-wrld", "type": "buy", "date": "2026-01-15", "quantity": 8, "unitPrice": 110.5, "priceCurrency": "EUR", "fxRateToEur": 1, "totalEur": 885, "feesEur": 1, "note": "" },
+    { "key": "e2", "asset": "a-wrld", "type": "buy", "date": "2026-06-10", "quantity": 4.25, "unitPrice": 118.2, "priceCurrency": "EUR", "fxRateToEur": 1, "totalEur": 503.35, "feesEur": 1, "note": "" },
+    { "key": "e3", "asset": "a-wrld", "type": "sell", "date": "2026-10-02", "quantity": 1.5, "unitPrice": 122.8, "priceCurrency": "EUR", "fxRateToEur": 1, "totalEur": 183.2, "feesEur": 1, "note": "" },
+    { "key": "e4", "asset": "a-eurq", "type": "buy", "date": "2026-02-03", "quantity": 12, "unitPrice": 44.1, "priceCurrency": "EUR", "fxRateToEur": 1, "totalEur": 530.2, "feesEur": 1, "note": "" },
+    { "key": "e5", "asset": "a-eurq", "type": "dividend", "date": "2026-07-20", "amountEur": 6.4, "amountOriginal": 6.4, "currency": "EUR", "note": "" },
+    { "key": "e6", "asset": "a-useq", "type": "buy", "date": "2026-03-12", "quantity": 5, "unitPrice": 88.4, "priceCurrency": "GBP", "fxRateToEur": 1.18, "totalEur": 523.5, "feesEur": 1.94, "note": "" },
+    { "key": "e7", "asset": "a-gold-1g", "type": "buy", "date": "2026-04-01", "quantity": 5, "unitPrice": 105, "priceCurrency": "EUR", "fxRateToEur": 1, "totalEur": 525, "feesEur": 0, "note": "" },
+    { "key": "e8", "asset": "a-gold-10g", "type": "buy", "date": "2026-09-14", "quantity": 1, "unitPrice": 1040, "priceCurrency": "EUR", "fxRateToEur": 1, "totalEur": 1040, "feesEur": 0, "note": "" },
+    { "key": "e9", "asset": "a-wallet", "type": "valuation", "date": "2026-12-01", "amountEur": 80, "note": "" },
+    { "key": "e10", "asset": "a-savings", "type": "valuation", "date": "2026-01-01", "amountEur": 2000, "note": "Opening balance" },
+    { "key": "e11", "asset": "a-savings", "type": "rate_change", "date": "2026-01-01", "annualRatePct": 2.5, "note": "" },
+    { "key": "e12", "asset": "a-savings", "type": "deposit", "date": "2026-05-01", "amountEur": 500, "note": "" },
+    { "key": "e13", "asset": "a-savings", "type": "rate_change", "date": "2026-08-01", "annualRatePct": 2.1, "note": "" },
+    { "key": "e14", "asset": "a-savings", "type": "withdraw", "date": "2026-11-15", "amountEur": 200, "note": "" },
+    { "key": "e15", "asset": "a-car", "type": "valuation", "date": "2026-01-10", "amountEur": 9500, "note": "Market estimate" },
+    { "key": "e16", "asset": "a-car", "type": "valuation", "date": "2026-11-10", "amountEur": 8900, "note": "Market estimate" },
+    { "key": "e17", "asset": "a-loan", "type": "valuation", "date": "2026-12-01", "amountEur": 1500, "note": "Outstanding" }
+  ],
+  "groups": [
+    {
+      "key": "g-pie",
+      "kind": "pie",
+      "account": "broker",
+      "name": "Demo Pie",
+      "members": [
+        { "asset": "a-wrld", "targetWeightPct": 70 },
+        { "asset": "a-eurq", "targetWeightPct": 30 }
+      ]
+    }
+  ]
+}
