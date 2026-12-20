@@ -49,12 +49,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # CLI pinned: its flags changed between major versions.
       - name: Link project
-        run: npx --yes supabase@latest link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: npx --yes supabase@3.7.0 link --project-ref "$PROJECT_REF"
       - name: Apply migrations
-        run: npx --yes supabase@latest db push --password "$SUPABASE_DB_PASSWORD"
+        run: npx --yes supabase@3.7.0 db push --remote --password "$SUPABASE_DB_PASSWORD"
       - name: Deploy Edge Functions
-        run: npx --yes supabase@latest functions deploy get-quotes admin --project-ref "$PROJECT_REF"
+        run: npx --yes supabase@3.7.0 functions deploy get-quotes admin --use-api
 
   build:
     needs: supabase
