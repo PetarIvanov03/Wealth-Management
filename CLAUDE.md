@@ -66,6 +66,7 @@ A private web app for a few users: each user gathers all their assets in one pla
 - `audit_log(user_id, table_name, row_id, action, old_payload, new_payload, changed_at)`: written only by the `security definer` trigger `write_audit_log` on `assets`, `entries`, `groups`, `group_members`, `accounts`, `instruments`, `asset_types` (actions `insert`, `update`, `soft_delete`). Only admins can read it (metadata; payloads stay ciphertext).
 - `keepalive()`: `select 1`, executable by `anon`, called weekly by a scheduled GitHub Action.
 - No `check` lists on `accounts.kind`, `entries.entry_type`, `groups.kind`: values come from code.
+- **Every new table needs explicit `GRANT`s in its migration.** Production does not auto-grant new `public` tables to `anon` / `authenticated` / `service_role` (local Docker does, so a missing grant only fails in production). Grant only what the RLS policies allow; `anon` gets no table access (see `…_table_grants.sql`).
 - `instruments.price_source` / `rules.priceSource` name the **official-base** source only (`eodhd`, `metalcharts`). `get-quotes` tries the freshness layer first for every symbol regardless of this value.
 
 **RLS**
