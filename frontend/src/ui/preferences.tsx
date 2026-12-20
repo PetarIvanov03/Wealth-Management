@@ -48,7 +48,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>(readTheme);
   const [privacy, setPrivacyState] = useState<boolean>(readPrivacy);
 
-  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   const setTheme = useCallback((t: ThemePreference) => {
     setThemeState(t);
