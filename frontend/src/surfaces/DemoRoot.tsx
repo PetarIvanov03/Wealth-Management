@@ -1,12 +1,22 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Route, Routes } from 'react-router';
 import type { DataSource } from '../data/DataSource';
-import { DataSourceProvider, useDataSource } from '../data/DataSourceContext';
+import { DataSourceProvider } from '../data/DataSourceContext';
 import { loadDemo } from '../data/demo/loadDemo';
+import { AppShell } from '../ui/AppShell';
+import { CountUpProvider } from '../ui/AnimatedNumber';
+import { Callout, Card, Skeleton } from '../ui/components';
+import { ThemeSelect } from '../ui/ThemeSelect';
+import { useToast } from '../ui/Toast';
+
+// Component gallery for development only; not part of production builds.
+const UiGallery = import.meta.env.DEV ? lazy(() => import('../ui/UiGallery')) : null;
 
 /** #/demo: the app on DemoDataSource. No login, no unlock, no Supabase, no price APIs. */
 export function DemoRoot() {
   const [ds, setDs] = useState<DataSource | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     let cancelled = false;
@@ -20,34 +30,58 @@ export function DemoRoot() {
   }, []);
 
   return (
-    <>
-      <div className="demo-banner" role="status">Demo — data is made up and not saved</div>
-      <main className="placeholder">
-        {error ? <p>{error}</p> : ds ? (
-          <DataSourceProvider value={ds}>
-            <DemoSummary />
-          </DataSourceProvider>
-        ) : (
-          <p>Loading demo…</p>
-        )}
-      </main>
-    </>
+    <AppShell basePath="/demo" demo onAdd={() => toast.show({ message: 'Entry forms come in a later step.' })}>
+      {error ? (
+        <Callout tone="danger" title="The demo could not load">
+          {error}
+        </Callout>
+      ) : !ds ? (
+        <Card>
+          <Skeleton height={56} width="60%" />
+        </Card>
+      ) : (
+        <DataSourceProvider value={ds}>
+          <CountUpProvider>
+            <Routes>
+              <Route index element={<Placeholder title="Overview" />} />
+              <Route path="assets/*" element={<Placeholder title="Assets" />} />
+              <Route path="history" element={<Placeholder title="History" />} />
+              <Route path="settings" element={<DemoSettings />} />
+              {UiGallery && (
+                <Route
+                  path="_ui"
+                  element={
+                    <Suspense fallback={null}>
+                      <UiGallery />
+                    </Suspense>
+                  }
+                />
+              )}
+              <Route path="*" element={<Placeholder title="Not found" />} />
+            </Routes>
+          </CountUpProvider>
+        </DataSourceProvider>
+      )}
+    </AppShell>
   );
 }
 
-function DemoSummary() {
-  const ds = useDataSource();
-  const [counts, setCounts] = useState<string | null>(null);
-  useEffect(() => {
-    void Promise.all([ds.accounts.list(), ds.assets.list(), ds.entries.list(), ds.groups.list()]).then(([a, s, e, g]) =>
-      setCounts(`${a.length} accounts · ${s.length} assets · ${e.length} entries · ${g.length} groups`),
-    );
-  }, [ds]);
+function Placeholder({ title }: { title: string }) {
   return (
-    <>
-      <h1>Wealth Management</h1>
-      <p>Demo data loaded: {counts ?? '…'}</p>
-      <p className="muted">Screens come in a later step.</p>
-    </>
+    <div className="page">
+      <Card title={title}>
+        <p className="muted">This screen comes in a later step.</p>
+      </Card>
+    </div>
+  );
+}
+
+function DemoSettings() {
+  return (
+    <div className="page">
+      <Card title="Appearance">
+        <ThemeSelect />
+      </Card>
+    </div>
   );
 }
