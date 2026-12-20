@@ -1,7 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DataSourceError, NotImplementedError } from '../DataSource';
-import { SupabaseDataSource } from './SupabaseDataSource';
+import { setupKeys, unlockWithPassphrase } from '../../crypto/crypto';
+import { DataSourceError } from '../DataSource';
+import { exportEncryptedBackup } from './backup';
+import { loadUserKeys } from './keys';
+import { LockedError, SupabaseDataSource, type KeyHolder } from './SupabaseDataSource';
 
 // Integration test against the local Supabase stack in Docker. Run with
 // `npm run test:local` after `npx supabase start` / `npx supabase db reset`.
@@ -20,13 +23,17 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
 
 describe('SupabaseDataSource (local Docker)', () => {
   let ds: SupabaseDataSource;
+  let db: ReturnType<typeof createClient>;
+  const holder: KeyHolder = { current: null };
   const tag = `it-${Date.now()}`;
 
   beforeAll(async () => {
-    const db = createClient(url, anonKey, { auth: { persistSession: false } });
+    db = createClient(url, anonKey, { auth: { persistSession: false } });
     const { error } = await db.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    ds = new SupabaseDataSource(db);
+    ds = new SupabaseDataSource(db, holder);
+    // An in-memory DEK for this test run (the user_keys row is not touched here).
+    holder.current = (await setupKeys('integration test passphrase', { iterations: 1000 })).dek;
   });
 
   it('creates, lists, updates and soft-deletes an account', async () => {
@@ -81,10 +88,53 @@ describe('SupabaseDataSource (local Docker)', () => {
     expect((await ds.manualPrices.list()).some((m) => m.apiSymbol === apiSymbol)).toBe(false);
   });
 
-  it('payload tables are not implemented yet', async () => {
-    await expect(ds.assets.list()).rejects.toBeInstanceOf(NotImplementedError);
-    await expect(ds.snapshots.list()).rejects.toBeInstanceOf(NotImplementedError);
-    await expect(ds.quotes.getQuotes(['X'])).rejects.toBeInstanceOf(NotImplementedError);
+  it('encrypts asset and entry payloads; the database sees only ciphertext', async () => {
+    const [type] = await ds.assetTypes.upsertByCode([{ code: `${tag}_cash`, name: 'Cash', rules: {}, sortOrder: 98 }]);
+    const asset = await ds.assets.create({ assetTypeId: type!.id, accountId: null, instrumentId: null, isArchived: false, sortOrder: 1, payload: { name: 'Secret wallet', note: '' } });
+    expect(asset.payload.name).toBe('Secret wallet');
+    const entry = await ds.entries.create({ assetId: asset.id, entryType: 'valuation', entryDate: '2026-12-01', payload: { amountEur: 123.45, note: 'x' } });
+    expect(entry.payload).toEqual({ amountEur: 123.45, note: 'x' });
+
+    const raw = (await db.from('assets').select('payload').eq('id', asset.id).single()) as unknown as { data: { payload: string } };
+    expect(String(raw.data!.payload)).toMatch(/^v1:/);
+    expect(String(raw.data!.payload)).not.toContain('Secret');
+    const rawEntry = (await db.from('entries').select('payload, entry_type, entry_date').eq('id', entry.id).single()) as unknown as { data: { payload: string } };
+    expect(rawEntry.data).toMatchObject({ entry_type: 'valuation', entry_date: '2026-12-01' });
+    expect(String(rawEntry.data!.payload)).not.toContain('123.45');
+
+    const listed = (await ds.entries.list()).find((e) => e.id === entry.id);
+    expect(listed?.payload).toEqual({ amountEur: 123.45, note: 'x' });
+    const updated = await ds.assets.update(asset.id, { ...asset, payload: { name: 'Renamed', note: '' } });
+    expect(updated.payload.name).toBe('Renamed');
+
+    await ds.entries.softDelete(entry.id);
+    await ds.assets.softDelete(asset.id);
+    expect((await ds.assets.list()).some((a) => a.id === asset.id)).toBe(false);
+  });
+
+  it('locked: payload tables refuse to work', async () => {
+    const dek = holder.current;
+    holder.current = null;
+    await expect(ds.assets.list()).rejects.toBeInstanceOf(LockedError);
+    holder.current = dek;
+  });
+
+  it('quotes fall back to the shared cache and manual prices when get-quotes is not running', async () => {
+    const sym = `${tag}.MAN`;
+    await ds.manualPrices.upsert({ apiSymbol: sym, price: 7, currency: 'EUR' });
+    const quotes = await ds.quotes.getQuotes([sym]);
+    expect(quotes).toContainEqual(expect.objectContaining({ apiSymbol: sym, price: 7, manual: true }));
+    await ds.manualPrices.remove(sym);
+  });
+
+  it('reads the user_keys row and exports an encrypted backup', async () => {
+    const keys = await loadUserKeys(db);
+    if (keys) await expect(unlockWithPassphrase(keys, 'definitely not it!')).rejects.toThrow('Wrong passphrase');
+    if (keys) {
+      const backup = await exportEncryptedBackup(db);
+      expect(backup.format).toBe('wealth-management-encrypted-backup');
+      expect(Object.keys(backup.tables)).toContain('entries');
+    }
   });
 
   it('wraps database errors', async () => {
