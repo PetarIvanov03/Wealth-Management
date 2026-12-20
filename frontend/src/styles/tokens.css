@@ -1,0 +1,151 @@
+/* Design tokens (ui-design.md §2). Dark-first; [data-theme] on <html> overrides the system preference. */
+
+:root {
+  color-scheme: dark;
+
+  /* Colour, dark (default) */
+  --surface-0: #0e1014;
+  --surface-1: #171a20;
+  --surface-2: #20242c;
+  --surface-3: #2a2f39;
+  --field: #12151a;
+  --line: #2d333e;
+  --line-strong: #6c7589;
+  --text: #eceff4;
+  --text-2: #b6bdca;
+  --text-3: #98a0ae;
+  --text-disabled: #5d6574;
+  --accent: #86a8ff;
+  --accent-hover: #a3bcff;
+  --accent-soft: #1d2a4d;
+  --on-accent: #0a1226;
+  --positive: #62d08c;
+  --positive-soft: #14301f;
+  --negative: #ff8f85;
+  --negative-soft: #3b1714;
+  --warning: #f0b45a;
+  --warning-soft: #3a2a0c;
+  --overlay: #000000a8;
+
+  /* Category colours */
+  --cat-investment: #86a8ff;
+  --cat-cash: #5fd3c4;
+  --cat-other: #c4a1ff;
+  --cat-liability: #ff8fb1;
+
+  /* Typography */
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --fs-display: 56px;
+  --fs-2xl: 28px;
+  --fs-xl: 22px;
+  --fs-lg: 18px;
+  --fs-md: 16px;
+  --fs-sm: 14px;
+  --fs-xs: 12px;
+
+  /* Spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Sizes */
+  --tap: 48px;
+  --topbar-h: 56px;
+  --tabbar-h: 64px;
+  --sidebar-w: 240px;
+  --banner-h: 32px;
+
+  /* Elevation (sheets, dialogs, menus, toasts only) */
+  --shadow-overlay: 0 16px 48px #00000066, 0 2px 8px #00000040;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --dur-number: 800ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --fs-display: 44px;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+    --surface-0: #f3f4f7;
+    --surface-1: #ffffff;
+    --surface-2: #eceef3;
+    --surface-3: #dfe2ea;
+    --field: #ffffff;
+    --line: #d6dae3;
+    --line-strong: #7f8899;
+    --text: #14171f;
+    --text-2: #4a5160;
+    --text-3: #5d6574;
+    --text-disabled: #8d94a3;
+    --accent: #2456d6;
+    --accent-hover: #1b46b5;
+    --accent-soft: #e3eafc;
+    --on-accent: #ffffff;
+    --positive: #1a7f45;
+    --positive-soft: #e2f5e9;
+    --negative: #c2362b;
+    --negative-soft: #fbe6e4;
+    --warning: #9a5b00;
+    --warning-soft: #fdf0dc;
+    --overlay: #0e121c8c;
+    --cat-investment: #2456d6;
+    --cat-cash: #0f7a6e;
+    --cat-other: #6b3fd1;
+    --cat-liability: #b4234f;
+    --shadow-overlay: 0 16px 48px #0e121c29, 0 2px 8px #0e121c14;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --surface-0: #f3f4f7;
+  --surface-1: #ffffff;
+  --surface-2: #eceef3;
+  --surface-3: #dfe2ea;
+  --field: #ffffff;
+  --line: #d6dae3;
+  --line-strong: #7f8899;
+  --text: #14171f;
+  --text-2: #4a5160;
+  --text-3: #5d6574;
+  --text-disabled: #8d94a3;
+  --accent: #2456d6;
+  --accent-hover: #1b46b5;
+  --accent-soft: #e3eafc;
+  --on-accent: #ffffff;
+  --positive: #1a7f45;
+  --positive-soft: #e2f5e9;
+  --negative: #c2362b;
+  --negative-soft: #fbe6e4;
+  --warning: #9a5b00;
+  --warning-soft: #fdf0dc;
+  --overlay: #0e121c8c;
+  --cat-investment: #2456d6;
+  --cat-cash: #0f7a6e;
+  --cat-other: #6b3fd1;
+  --cat-liability: #b4234f;
+  --shadow-overlay: 0 16px 48px #0e121c29, 0 2px 8px #0e121c14;
+}

@@ -1,73 +1,146 @@
 # Wealth Management
 
-A private, single-user web app that gathers all assets in one place and calculates net worth. Currency: **EUR only** (no conversions except GBP→EUR for GBP-quoted instruments and the gold price if an API returns USD/oz).
+A private web app for a few users: each user gathers all their assets in one place and sees their net worth. Every user's data is encrypted in their own browser; the admin manages accounts but can never read anyone's data. Currency: **EUR only** (GBP→EUR only for GBP-quoted instruments).
 
-Personal data (holdings, seed) lives in `../Wealth-Management-Private/`. Read it when a task needs real positions; never copy it into this repo. The full specification and schema notes are there too (`spec.md`, `db-schema.md`).
+**Full documentation lives in the private sibling repo `../Wealth-Management-Private/`:** `spec.md` (decisions), `db-schema.md` (schema and rules), `design.md` (screens, flows, states), `ui-design.md` (visual design and motion), `repos-and-workflow.md`. Read the relevant ones before any task touching architecture, the database, encryption or the UI. Personal data (real holdings, test data with real instruments) also lives there: read it when a task needs it; **never copy it into this repo**.
 
 ## Architecture
 
-- **Frontend**: React + Vite on **GitHub Pages**, `HashRouter` (SPA on static hosting). Planned in `frontend/`.
-- **Backend**: **Supabase** (Postgres, Auth, RLS, Edge Functions). No server of our own. A free project pauses after 7 days of inactivity.
-- **Auth**: email + password; sign-ups are turned off once the account exists. RLS on every table.
-- The repo is **public**. Never commit a `service_role` / secret key, API keys, the passphrase, real holdings or data exports. API keys live only in Supabase secrets.
+- **Frontend**: React + Vite on **GitHub Pages**, `HashRouter`. In `frontend/` (TypeScript strict, Vitest; `npm run typecheck`, `npm test`, `npm run test:local` against Docker, `npm run build`).
+- **Backend**: **Supabase** (Postgres, Auth, RLS, Edge Functions `get-quotes` and `admin` in `supabase/functions/`). No server of our own. Local: `npx supabase functions serve`.
+- **Surfaces** (one site): the app (login required), `#/admin` (admin role only), `#/demo` (no login, no database).
+- **Data-source interface**: the app reads and writes only through it. Two implementations: `SupabaseDataSource` (real) and `DemoDataSource` (in memory, loads `sample-data/demo.json`, changes lost on reload). Demo prices are constants in the `DemoDataSource` code with source "Demo"; the Import format has no price section and is the same for demo and real data. Anything added to one implementation is added to the other.
+- **Demo** never calls Supabase or any price API; it shows a "Demo" banner and has no login, unlock, admin or backup.
+- The repo is **public**. Never commit a `service_role` key, API keys, passphrases, production passwords, real holdings or data exports.
 
-## Categories
+## Users, roles and secrets
 
-- **ETF**: trades (date, instrument, quantity, unit price). Value = quantity × latest price (× FX rate for GBP).
-- **Gold**: bars by product (grams per unit). Value = quantity × grams_per_unit × spot EUR/g × (1 − buyback_discount_pct/100). 1 troy ounce = 31.1035 g. The discount is entered by hand per product.
-- **Cash**, **car** (toggle `include_in_total`), **other**: manual values with history (`valuations`).
-- **Liabilities**: loans, leasing; subtracted.
-- **Pies**: instruments grouped with target weights; positions keep an optional `pie_id`. Dashboard shows pie value, P/L and current vs. target weights.
+- **Usernames only**: the UI asks for a username, mapped to `<username>@wm.local` for Supabase Auth. Lowercase letters, digits, `.`, `_`, `-`. No SMTP, no e-mails ever.
+- Sign-ups are disabled; the **admin creates users**. Roles `user` / `admin` and `must_change_password` live in Auth `app_metadata` (not editable by users). Helper in policies: `(select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'`.
+- Admin actions that need the service key (create, activate/deactivate = Auth ban, reset login password to a temporary one, full backup) go through the Edge Function `admin`, which checks the caller's role. Admin can import only into their own account (or test data in Docker), never into another user's.
+- Three secrets per user: login password (admin can reset), **encryption passphrase** (only the user; admin cannot reset), **recovery code** (shown once; the only way back).
 
-## Database (`supabase/schema.sql`; do not change it without asking)
+### Where secrets live
 
-- `user_keys(user_id, kdf_salt, kdf_iterations, wrapped_dek)`
-- `accounts(kind: broker|dealer|bank|physical|other)`, `instruments(asset_type: etf|gold, symbol, exchange, api_symbol unique per user, isin, currency)`, `gold_products(grams_per_unit, buyback_discount_pct)`, `pies`, `pie_slices(target_weight_pct)`
-- `transactions(account_id, instrument_id, pie_id?, gold_product_id?, tx_type: buy|sell, tx_date, payload)`
-- `manual_assets(kind: cash|car|liability|other, include_in_total, is_archived, payload)`, `valuations(asset_id, valuation_date, payload)`
-- `snapshots(snapshot_month = 1st of month, unique per user, payload)`
-- `manual_prices(user_id, api_symbol, price, currency)`
-- `price_cache(api_symbol pk, price, currency, price_time, source)`, `fx_cache(base, quote, rate, rate_date)`: shared, no `user_id`, read-only for `authenticated`, written only by the Edge Function with `service_role`.
+| Secret | Production | Local (Docker) |
+| :-- | :-- | :-- |
+| Price API keys | Supabase project secrets, `Deno.env.get` in functions | `supabase/functions/.env` (git-ignored; template `.env.example`) |
+| Service role key | only inside Supabase | printed by `supabase start` |
+| Supabase URL + anon key (public) | GitHub Actions variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | `frontend/.env.local` (git-ignored) |
+| Access token + project ref (`db push` in CI) | GitHub Actions secrets | not needed |
 
-RLS: policy `own_rows` (`user_id = (select auth.uid())`) on every personal table. Every insert relies on `user_id default auth.uid()`.
+## Asset types and valuation
 
-Payload contents (JSON before encryption):
-- `transactions`: `{ quantity, unitPrice, priceCurrency, fxRateToEur, totalEur, feesEur, note }`. For gold, `quantity` = number of bars of the product. `unitPrice` is in the instrument's currency; `totalEur` is what was actually paid incl. FX fees.
-- `manual_assets`: `{ name, note }` (names are encrypted, so sort/search in the browser)
-- `valuations`: `{ amountEur, note }`
-- `snapshots`: `{ netWorth, investments, cash, liabilities, byCategory, byInstrument }`
+- **Type codes are generic, never provider names**: `etf`, `gold`, `cash`, `savings_account`, `vehicle`, `liability`. The user's own names (e.g. of a broker account) live only in encrypted payloads.
+- Asset types are defined **in code** and upserted by the app into `asset_types` (by `code`); never imported or seeded by SQL. Each has a `rules` jsonb: `valuation`, optional `formula`, `category` (investment | cash | other | liability), `sign`, `needsInstrument`, `priceSource`, `assetFields`, `entryTypes` (fields per entry type), `results`, `notice`. Validate rules with zod.
+- **Valuation methods** (fixed set in code): `fixed_amount`, `quantity_x_price`, `quantity_x_price_discount`, `manual_valuation`, `interest_accrual`, `liability`. A new type that fits a method or formula needs no code change.
+- **Formulas** run in a sandboxed expression library (e.g. filtrex). **Never `eval()` or `new Function()`.** Time-based logic (accrual, summing entries) stays in method code.
+- Forms are generated from the rules and validated in the frontend (the database only sees ciphertext).
+- Entry types (code): `buy`, `sell`, `deposit`, `withdraw`, `valuation`, `rate_change`, `dividend`, `interest`, `fee`, `split`, `transfer_in`, `transfer_out`.
+- **Results wording — never "profit"**: Invested (buys/deposits, EUR incl. fees), Sold/received (sells/withdrawals, dividends, paid-out interest), Current value, **Result** = current value + sold − invested. Standalone fees count as invested.
+- Net quantity = Σ buy − Σ sell. Gold value = quantity × gramsPerUnit × price/g × (1 − discountPct/100). `interest_accrual`: latest `valuation` anchor + deposits − withdrawals + interest accrued daily at `annualRatePct / 365`, with the type's notice in the UI.
+- Net worth = Σ current value × sign over assets with `includeInTotal` (default true).
+
+## Databases and environments
+
+| Where | Used by | Data |
+| :-- | :-- | :-- |
+| Local Supabase stack in **Docker** (`npx supabase start`) | every branch except `main` | `supabase/seed.sql` test users + imported JSON |
+| Supabase cloud project (the only one) | `main` | real, entered in the app or restored from an encrypted backup |
+
+- Supabase CLI via `npx supabase ...`. Local Studio: http://127.0.0.1:54323. Local Edge Functions: `npx supabase functions serve`.
+- Schema = `supabase/migrations/*.sql` only (no `schema.sql`). Check every migration with `npx supabase db reset` before merging to `develop`.
+- **Until the first release reaches production, the initial migration may be rewritten in place.** After that, migrations are append-only; never edit an applied one.
+- `supabase/seed.sql`: only local test users `admin` and `user` (`<username>@wm.local`, local-only passwords, role in `app_metadata`). Never on production. No portfolio rows (they need encryption).
+- Portfolio test data comes from JSON in the **Import format** (`sample-data/demo.json` here; realistic test JSON in the private repo), loaded through the Import screen or the import script with a local test passphrase.
+- Do not change `supabase/config.jsonc` without asking.
+
+## Database schema (`supabase/migrations/`; do not change it without asking)
+
+- `user_keys(user_id, kdf_salt, kdf_iterations, wrapped_dek, recovery_salt, wrapped_dek_recovery)`
+- `accounts(name, kind)`, `asset_types(code, name, rules, sort_order)`, `instruments(symbol, exchange, api_symbol, isin, name, currency, price_source)`
+- `assets(asset_type_id, account_id?, instrument_id?, payload, is_archived, sort_order)`, `entries(asset_id, entry_type, entry_date, payload)`
+- `groups(kind, account_id?, name)`, `group_members(id, group_id, asset_id, target_weight_pct)`, unique `(group_id, asset_id)`
+- `snapshots(snapshot_month, payload)`, `manual_prices(api_symbol, price, currency)`
+- `price_cache`, `fx_cache`: shared, no `user_id`, read-only for `authenticated`, written only by `get-quotes` with `service_role`.
+- `audit_log(user_id, table_name, row_id, action, old_payload, new_payload, changed_at)`: written only by the `security definer` trigger `write_audit_log` on `assets`, `entries`, `groups`, `group_members`, `accounts`, `instruments`, `asset_types` (actions `insert`, `update`, `soft_delete`). Only admins can read it (metadata; payloads stay ciphertext).
+- `keepalive()`: `select 1`, executable by `anon`, called weekly by a scheduled GitHub Action.
+- No `check` lists on `accounts.kind`, `entries.entry_type`, `groups.kind`: values come from code.
+- `instruments.price_source` / `rules.priceSource` name the **official-base** source only (`eodhd`, `metalcharts`). `get-quotes` tries the freshness layer first for every symbol regardless of this value.
+
+**RLS**
+- Tables with `deleted_at` (`accounts`, `asset_types`, `instruments`, `assets`, `entries`, `groups`, `group_members`): `own_select` (own and not deleted), `own_insert`, `own_update` (own and not deleted). **No delete policy.**
+- **Soft delete goes through `public.soft_delete(p_table text, p_id uuid)`** (`rpc/soft_delete`). A plain update of `deleted_at` fails RLS, because the updated row no longer passes `own_select`. The function is `security definer` with `set search_path = ''`, has a hard allowlist of the tables above, sets `deleted_at = now()` only where `id = p_id and user_id = auth.uid() and deleted_at is null`, and raises (`P0001`, HTTP 400) if no row matched (`42501` for a table outside the allowlist). Execute is revoked from `public` and `anon`, granted to `authenticated`. The audit trigger logs it as `soft_delete` with `user_id` = `auth.uid()`.
+- `user_keys`: select, insert, update; no delete. `snapshots`: select, insert only (immutable). `manual_prices`: `own_rows` for all.
+
+**Payloads** (JSON before encryption): `assets` `{ name, …assetFields, note }`; `entries` by type: `buy`/`sell` `{ quantity, unitPrice, priceCurrency, fxRateToEur, totalEur, feesEur, note }`, `deposit`/`withdraw`/`valuation`/`fee` `{ amountEur, note }`, `rate_change` `{ annualRatePct, note }`, `dividend`/`interest` `{ amountEur, amountOriginal, currency, note }`, `split` `{ ratio, note }`, `transfer_in`/`transfer_out` `{ quantity | amountEur, fromAccountId | toAccountId, note }`; `snapshots` `{ netWorth, investments, cash, other, liabilities, byCategory, byAsset }`.
 
 ## Encryption (browser, Web Crypto)
 
-- AES-GCM; ciphertext format `v1:<iv base64>:<ciphertext base64>`. The `v1` prefix allows changing the format later.
-- **Encrypted**: quantities, grams, purchase prices, cash amounts, car value, liabilities, manual asset names, notes. **Plain**: tickers, asset types, dates, market prices, ids, user_id.
-- Separate **passphrase** (not the login password): minimum 12 characters with a strength indicator; recommend 4–5 random words in a password manager. Forgotten = data lost.
-- **Two keys**: random DEK encrypts data; KEK = PBKDF2-SHA256(passphrase, random salt from `user_keys`, 600,000 iterations) wraps the DEK. Changing the passphrase re-wraps only the DEK.
-- Wrong passphrase → decryption fails → show "Wrong passphrase".
-- Key only in memory as a **non-extractable** `CryptoKey`; never in localStorage. Auto-lock on tab close and after 15 min of inactivity.
-- Consequence: all totals and aggregations are computed in the browser. The monthly snapshot is created by the client on the first open of a month if none exists (no pg_cron).
+- AES-GCM; format `v1:<iv base64>:<ciphertext base64>`. The `v1` prefix allows changing the format later.
+- **Encrypted**: names, quantities, grams, prices paid, amounts, rates, notes, per-asset settings. **Plain**: type codes, dates, ids, tickers, market prices, rules.
+- Random **DEK** encrypts data. Wrapped by a KEK from PBKDF2-SHA256(passphrase, salt, 600,000 iterations) → `wrapped_dek`, and by a key from the **recovery code** (128-bit random, shown once) → `wrapped_dek_recovery`. Changing the passphrase or making a new recovery code re-wraps only the DEK.
+- Passphrase: min 12 chars, strength indicator, "I saved it" checkbox. Wrong passphrase → "Wrong passphrase".
+- DEK only in memory as a non-extractable `CryptoKey`, never in storage. **Lock** on every open/reload, after **5 min** of inactivity (a background tab counts), and on "Lock". The login session persists. An open form's draft is discarded on lock.
+- **Backup / export** (always produced in the user's browser): encrypted backup (rows as stored, restorable) and plain export in the Import format.
+- All totals are computed in the browser. The monthly snapshot is created on the first unlock of a month; missing months stay empty; snapshots never change.
+- XSS is the main threat: strict CSP (meta tag), no third-party scripts, fonts or CDNs at runtime, minimal dependencies, never render user text as HTML.
 
-## Price flow
+## Seed / Import
 
-- On open the app calls the Edge Function **`get-quotes`**. Cache TTL 30 min (`price_cache`, `fx_cache`, one row per symbol, overwritten in place).
-- Priority: fresh cache → new API price → stale cache (show "as of HH:MM") → `manual_prices`.
-- Sources: EODHD (ETFs, primary; free 20 req/day), Yahoo Finance (fallback, unofficial), MetalCharts or API Ninjas (gold, EUR/g), Frankfurter (GBP→EUR, ECB).
-- The ETF API must cover Xetra, LSE and Euronext Amsterdam.
-- **GBX**: if a price comes in pence, divide by 100 and store as GBP.
-- No price history. pg_cron is optional, only to keep the project from pausing.
+- JSON with plain values: `accounts`, `instruments`, `assets`, `entries`, `groups` (groups carry their `members`). Every object has a local `key`; references use keys (`"asset": "a-wrld"`), mapped to new ids on import.
+- Validated against the type rules (zod), encrypted, written through the data-source interface — like manual entry. No SQL from the browser, no database function that runs arbitrary SQL.
+- Re-import only into an empty account, or with an explicit "append" confirmation. No merging.
 
-## Calculation rules
+## Price flow (option B)
 
-- **Average cost**: a sell reduces the quantity; the average price stays the same.
-- Investments = ETF + gold (+ car if included). Net worth = ETF + gold + cash + (car if `include_in_total`) − liabilities.
-- P/L vs. purchase price, computed on every open.
+- On open the app calls `get-quotes` (requires a signed-in user's JWT; the demo never calls it). Providers sit behind one adapter interface.
+- Per symbol: fresh cache → **freshness layer** (Yahoo Finance for ETFs and `GBPEUR=X`, xaus.com for gold EUR/g; short timeout ~3 s, silent back-off ~1 h on failure) → **official base** (ETFs: EODHD, then Alpha Vantage; gold: MetalCharts, then API Ninjas; FX: Frankfurter/ECB) → stale cache with its time → `manual_prices`.
+- Cache TTL per source: freshness layer 5–15 min; end-of-day sources at most once a day after the close; gold official ~hourly. The official base is refreshed on its own schedule so a fallback is always cached.
+- Normalise every source the same way (GBX → GBP ÷ 100, gold in EUR/g) and sanity-check jumps against the last cached price.
+- The UI always shows each price's source and time ("Yahoo · 14:32", "EODHD · close 19 Dec").
+- Quotas scale with distinct instruments across all users (shared cache). Docker shares production quotas if it uses the same keys: call real APIs sparingly there.
+- No broker APIs, ever.
+
+## Soft delete and audit log
+
+- Users never hard-delete; a deleted row disappears for them. Editing a past entry is allowed; the previous version stays in `audit_log`.
+
+## CI/CD and keep-alive
+
+- GitHub Actions: tests (valuation methods, rules validation, encryption module) on every branch. Merge to `main` → build + deploy to GitHub Pages and `supabase db push` to production.
+- Weekly scheduled action calls `rpc/keepalive` with the anon key so the free project never pauses.
+
+## Formats (UI is English only)
+
+Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.56`; money `€1,234.56` / `£1,234.56`; percentages 2 decimals. Display precision: money 2, shares up to 6, grams 4, FX 6; stored values keep full precision.
+
+## Branching (Gitflow)
+
+| Branch | From | Merges into | Purpose |
+| :-- | :-- | :-- | :-- |
+| `main` | — | — | Production: deployed to GitHub Pages, migrations pushed to production. Only release and hotfix merges. |
+| `develop` | `main` | — | Integration; the base for PRs. |
+| `feature/<name>` | `develop` | `develop` | One feature, fix or docs change per branch. |
+| `release/<version>` | `develop` | `main` and `develop` | Stabilisation before a release; tag `v<version>` on `main`. |
+| `hotfix/<name>` | `main` | `main` and `develop` | Urgent fix to production. |
+
+- Never commit directly to `main` or `develop`; work on a `feature/*` (or `hotfix/*`) branch.
+- Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable. A merge into `main` deploys and migrates production.
+
+## Commits, pushes and pull requests
+
+- **Commit and push your own `feature/*` and `hotfix/*` branches without asking.** Report what you committed and pushed.
+- **Open PRs yourself, always into `develop`.** Never merge your own PRs; the user reviews and merges them.
+- **`main` is the user's only:** never push to `main`, never open a PR into `main`, never merge into it. Release and hotfix merges into `main` are done by the user.
+- `develop` gets changes only through PRs.
+- Never force-push and never use `--no-verify`. Enforced by `.claude/settings.json` (deny rules) and a local `pre-push` hook.
 
 ## Ask first (always)
 
-1. **Commit and push.** Never on your own, not even at the end of a task. Show what changed, propose a message, ask. Commit only when the user says so; push only when they also say push. One approval = one commit.
-2. **Database schema and RLS.** Any change to tables, columns, constraints or policies: explain what breaks and the migration, then wait.
-3. **Encryption.** Any change to the algorithm, key derivation, iterations, payload format, the `v1` prefix or what is encrypted: existing ciphertext must stay readable. Explain and wait.
-4. **When unsure**, ask one short question with your recommendation first.
+1. **Database schema and RLS.** Any change to tables, columns, constraints, policies or functions: explain what breaks and the migration, then wait.
+2. **Encryption.** Any change to the algorithm, key derivation, iterations, payload format, the `v1` prefix or what is encrypted: existing ciphertext must stay readable. Explain and wait.
+3. **When unsure**, ask one short question with your recommendation first.
 
 Before editing, check `git status`: leave the user's own uncommitted work alone.
 
@@ -75,5 +148,5 @@ Before editing, check `git status`: leave the user's own uncommitted work alone.
 
 - Reply in Bulgarian, short. Code, comments, commits and docs in English.
 - Plan as a task list, then do it. Report honestly what was verified and what was not.
-- **No real data in the repo or in screenshots.** Examples use made-up tickers and amounts; screenshots come only from a demo build with made-up data.
+- **No real data in this repo or in screenshots.** Examples use made-up tickers, names and amounts; screenshots come only from the demo.
 - Keep the code small, no speculative features, no extra dependencies without asking.
