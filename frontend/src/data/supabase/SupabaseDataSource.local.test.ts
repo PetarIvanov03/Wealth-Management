@@ -95,10 +95,10 @@ describe('SupabaseDataSource (local Docker)', () => {
     const entry = await ds.entries.create({ assetId: asset.id, entryType: 'valuation', entryDate: '2026-12-01', payload: { amountEur: 123.45, note: 'x' } });
     expect(entry.payload).toEqual({ amountEur: 123.45, note: 'x' });
 
-    const raw = await db.from('assets').select('payload').eq('id', asset.id).single();
+    const raw = (await db.from('assets').select('payload').eq('id', asset.id).single()) as unknown as { data: { payload: string } };
     expect(String(raw.data!.payload)).toMatch(/^v1:/);
     expect(String(raw.data!.payload)).not.toContain('Secret');
-    const rawEntry = await db.from('entries').select('payload, entry_type, entry_date').eq('id', entry.id).single();
+    const rawEntry = (await db.from('entries').select('payload, entry_type, entry_date').eq('id', entry.id).single()) as unknown as { data: { payload: string } };
     expect(rawEntry.data).toMatchObject({ entry_type: 'valuation', entry_date: '2026-12-01' });
     expect(String(rawEntry.data!.payload)).not.toContain('123.45');
 
