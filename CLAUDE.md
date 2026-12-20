@@ -7,7 +7,7 @@ A private web app for a few users: each user gathers all their assets in one pla
 ## Architecture
 
 - **Frontend**: React + Vite on **GitHub Pages**, `HashRouter`. In `frontend/` (TypeScript strict, Vitest; `npm run typecheck`, `npm test`, `npm run test:local` against Docker, `npm run build`).
-- **Backend**: **Supabase** (Postgres, Auth, RLS, Edge Functions). No server of our own.
+- **Backend**: **Supabase** (Postgres, Auth, RLS, Edge Functions `get-quotes` and `admin` in `supabase/functions/`). No server of our own. Local: `npx supabase functions serve`.
 - **Surfaces** (one site): the app (login required), `#/admin` (admin role only), `#/demo` (no login, no database).
 - **Data-source interface**: the app reads and writes only through it. Two implementations: `SupabaseDataSource` (real) and `DemoDataSource` (in memory, loads `sample-data/demo.json`, changes lost on reload). Demo prices are constants in the `DemoDataSource` code with source "Demo"; the Import format has no price section and is the same for demo and real data. Anything added to one implementation is added to the other.
 - **Demo** never calls Supabase or any price API; it shows a "Demo" banner and has no login, unlock, admin or backup.
