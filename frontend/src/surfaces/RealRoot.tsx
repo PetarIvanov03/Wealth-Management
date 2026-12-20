@@ -1,4 +1,3 @@
-import { Shield } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
 import { PortfolioProvider } from '../app/PortfolioContext';
@@ -11,6 +10,7 @@ import { isSupabaseConfigured } from '../data/supabase/env';
 import { SupabaseDataSource } from '../data/supabase/SupabaseDataSource';
 import type { Asset, Entry } from '../data/types';
 import { AccessLayout, ChangePassword, Login, Recover, Setup, Unlock } from '../screens/access/AccessScreens';
+import { Admin } from '../screens/Admin';
 import { AssetDetail } from '../screens/AssetDetail';
 import { Assets } from '../screens/Assets';
 import { AssetSheet } from '../screens/AssetSheet';
@@ -128,7 +128,7 @@ function UnlockedApp() {
                 <Route path="history" element={<History />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="import" element={<ImportScreen />} />
-                <Route path="admin/*" element={info?.role === 'admin' ? <AdminPlaceholder /> : <Navigate to="/" replace />} />
+                <Route path="admin/*" element={info?.role === 'admin' ? <Admin /> : <Navigate to="/" replace />} />
                 <Route path="recover" element={<Navigate to="/" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>,
@@ -142,12 +142,3 @@ function UnlockedApp() {
   );
 }
 
-function AdminPlaceholder() {
-  return (
-    <Card title="Admin">
-      <p className="row">
-        <Shield size={18} strokeWidth={1.75} aria-hidden="true" /> The admin area needs the admin Edge Function.
-      </p>
-    </Card>
-  );
-}

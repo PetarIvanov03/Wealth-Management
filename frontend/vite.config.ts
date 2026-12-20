@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'node',
-      include: ['src/**/*.test.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}', '../supabase/functions/_shared/**/*.test.ts'],
       exclude: ['src/**/*.local.test.ts', 'node_modules/**'],
     },
   };
