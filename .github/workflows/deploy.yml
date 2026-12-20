@@ -49,13 +49,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # CLI pinned: its flags changed between major versions.
+      # CLI pinned: its flags changed between major versions. --yes: CI cannot answer prompts (this job only runs on main).
       - name: Link project
         run: npx --yes supabase@3.7.0 link --project-ref "$PROJECT_REF"
       - name: Apply migrations
-        run: npx --yes supabase@3.7.0 db push --remote --password "$SUPABASE_DB_PASSWORD"
+        run: npx --yes supabase@3.7.0 db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Deploy Edge Functions
-        run: npx --yes supabase@3.7.0 functions deploy get-quotes admin --use-api
+        run: npx --yes supabase@3.7.0 functions deploy get-quotes admin --use-api --yes
 
   build:
     needs: supabase
