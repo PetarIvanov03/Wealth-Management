@@ -18,7 +18,6 @@
       "Bash(git push * -f*)",
       "Bash(git push --no-verify*)",
       "Bash(git push * --no-verify*)",
-      "Bash(gh pr create*)",
       "Bash(gh pr merge*)"
     ]
   }
