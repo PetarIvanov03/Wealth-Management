@@ -5,7 +5,7 @@
 **A private net worth tracker for a few people, encrypted in the browser.**<br />
 ETFs, gold, cash, savings, a car, loans: all in one place. The database only ever sees ciphertext.
 
-![Status: pre-release](https://img.shields.io/badge/status-pre--release-86a8ff?style=for-the-badge)
+![Release: v0.1.0](https://img.shields.io/badge/release-v0.1.0-62d08c?style=for-the-badge)
 
 React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbsp;·&nbsp; GitHub Pages
 
@@ -14,7 +14,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 <br />
 
 > [!NOTE]
-> Pre-release: the app, the demo and the Edge Functions are built and tested against the local stack; the production project is not set up yet. Screenshots come only from the demo, with made-up data.
+> **v0.1.0 is live.** Try the demo (made-up data, no login): **https://petarivanov03.github.io/Wealth-Management/#/demo**. The real app on the same site needs an account created by the admin. Screenshots come only from the demo.
 
 ## ✨ Highlights
 
@@ -189,9 +189,10 @@ frontend/              the app: Vite + React + TypeScript (src/data, domain, cry
 
 ## 🗺️ Roadmap
 
-1. Production setup (see *Getting started → Production*) and the first release.
-2. Verify the price sources with real keys: every exchange needed, GBX vs. GBP on each source, and the xaus.com and MetalCharts adapters (their endpoints are still to be confirmed).
-3. Later, if needed: EODHD paid plan for guaranteed near-live prices.
+1. Verify the price sources with real keys: every exchange needed, GBX vs. GBP on each source, and the xaus.com and MetalCharts adapters (their endpoints are still to be confirmed).
+2. Editing in the app for what only the import can set today: groups (members and target weights), instruments, and deleting an asset.
+3. Clear the remaining Supabase advisor notes for `keepalive()` (make it `security invoker`, execute for `anon` only).
+4. Later, if needed: EODHD paid plan for guaranteed near-live prices.
 
 <br />
 
