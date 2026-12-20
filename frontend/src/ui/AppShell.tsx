@@ -11,7 +11,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { Button } from './components';
 import { usePreferences } from './preferences';
@@ -52,6 +52,10 @@ export function AppShell({
 }) {
   const { privacy, togglePrivacy } = usePreferences();
   const location = useLocation();
+  // A new page starts at the top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
   const p = (path: string) => `${basePath}${path}` || '/';
 
   const items: NavItem[] = [
@@ -134,7 +138,7 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="content" id="main">
+      <main className="content" id="main" key={location.pathname}>
         {children}
       </main>
 
