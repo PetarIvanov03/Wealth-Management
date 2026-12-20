@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDataSource } from '../data/DataSourceContext';
 import type { Account, Asset, AssetType, Entry, FxRate, Group, GroupMember, Id, Instrument, Quote, Snapshot } from '../data/types';
-import { computePortfolio, type Portfolio } from '../domain/portfolio';
+import { computePortfolio, toSnapshotPayload, type Portfolio } from '../domain/portfolio';
 import type { AssetTypeRules } from '../domain/rules';
 import type { MarketData } from '../domain/valuation';
 import { formatDate } from '../ui/format';
@@ -52,7 +52,11 @@ function marketOf(quotes: Map<string, Quote>, fx: Map<string, FxRate>): MarketDa
 }
 
 /** Loads all data through the data source and computes the portfolio in the browser. */
-export function PortfolioProvider({ children, today }: { children: ReactNode; today?: string }) {
+/**
+ * `autoSnapshot`: create this month's snapshot after the first load if there is none
+ * (the real app, on the first unlock of a month). Snapshots never change afterwards.
+ */
+export function PortfolioProvider({ children, today, autoSnapshot = false, onSnapshotError }: { children: ReactNode; today?: string; autoSnapshot?: boolean; onSnapshotError?: (message: string) => void }) {
   const ds = useDataSource();
   const [data, setData] = useState<PortfolioData | null>(null);
   const [status, setStatus] = useState<PortfolioState['status']>('loading');
@@ -137,6 +141,18 @@ export function PortfolioProvider({ children, today }: { children: ReactNode; to
         : null,
     [data, asOf],
   );
+
+  const snapshotTried = useRef(false);
+  useEffect(() => {
+    if (!autoSnapshot || snapshotTried.current || !data || !portfolio || status !== 'ready') return;
+    snapshotTried.current = true;
+    const month = `${asOf.slice(0, 7)}-01`;
+    if (data.snapshots.some((s) => s.snapshotMonth === month)) return;
+    ds.snapshots
+      .create({ snapshotMonth: month, payload: toSnapshotPayload(portfolio) })
+      .then((created) => alive.current && setData((d) => (d ? { ...d, snapshots: [...d.snapshots, created] } : d)))
+      .catch((e: unknown) => onSnapshotError?.(`The monthly snapshot could not be saved: ${e instanceof Error ? e.message : String(e)}`));
+  }, [autoSnapshot, data, portfolio, status, asOf, ds, onSnapshotError]);
 
   const value = useMemo<PortfolioState>(() => {
     const assetMap = new Map(data?.assets.map((a) => [a.id, a]));

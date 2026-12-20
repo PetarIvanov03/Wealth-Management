@@ -29,7 +29,10 @@ export class ImportError extends Error {
  * manual entry. Asset types must already exist (they are upserted from code).
  * Keys are mapped to the new ids in dependency order.
  */
-export async function importIntoDataSource(ds: DataSource, data: ImportFile): Promise<ImportResult> {
+export async function importIntoDataSource(ds: DataSource, data: ImportFile, onProgress?: (done: number, total: number) => void): Promise<ImportResult> {
+  const total = data.accounts.length + data.instruments.length + data.assets.length + data.entries.length + data.groups.reduce((n, g) => n + 1 + g.members.length, 0);
+  let done = 0;
+  const tick = () => onProgress?.(++done, total);
   const typeIdByCode = new Map((await ds.assetTypes.list()).map((t) => [t.code, t.id]));
   data.assets.forEach((a, i) => {
     if (!typeIdByCode.has(a.type)) throw new ImportError(`Unknown asset type "${a.type}"`, `assets[${i}].type`);
@@ -47,10 +50,12 @@ export async function importIntoDataSource(ds: DataSource, data: ImportFile): Pr
 
   for (const a of data.accounts) {
     ids.accounts.set(a.key, (await ds.accounts.create({ name: a.name, kind: a.kind })).id);
+    tick();
   }
   for (const ins of data.instruments) {
     const { key, ...rest } = ins;
     ids.instruments.set(key, (await ds.instruments.create(rest)).id);
+    tick();
   }
   for (const [i, a] of data.assets.entries()) {
     const { key, type, account, instrument, isArchived, ...fields } = a;
@@ -64,17 +69,21 @@ export async function importIntoDataSource(ds: DataSource, data: ImportFile): Pr
       payload,
     });
     ids.assets.set(key, created.id);
+    tick();
   }
   for (const e of data.entries) {
     const created = await ds.entries.create(toNewEntry(e, ids.assets.get(e.asset)!, ids.accounts));
     ids.entries.set(e.key, created.id);
+    tick();
   }
   for (const g of data.groups) {
     const group = await ds.groups.create({ kind: g.kind, accountId: idOf(ids.accounts, g.account), name: g.name });
     ids.groups.set(g.key, group.id);
+    tick();
     for (const m of g.members) {
       await ds.groupMembers.create({ groupId: group.id, assetId: ids.assets.get(m.asset)!, targetWeightPct: m.targetWeightPct });
       groupMembers++;
+      tick();
     }
   }
 
