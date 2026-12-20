@@ -5,7 +5,7 @@
 **A private net worth tracker for a few people, encrypted in the browser.**<br />
 ETFs, gold, cash, savings, a car, loans: all in one place. The database only ever sees ciphertext.
 
-![Status: planning](https://img.shields.io/badge/status-planning-8a8f98?style=for-the-badge)
+![Status: pre-release](https://img.shields.io/badge/status-pre--release-86a8ff?style=for-the-badge)
 
 React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbsp;·&nbsp; GitHub Pages
 
@@ -14,7 +14,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 <br />
 
 > [!NOTE]
-> Early stage: the design and the database schema are done, the app is not built yet. Screenshots will come only from the demo, with made-up data.
+> Pre-release: the app, the demo and the Edge Functions are built and tested against the local stack; the production project is not set up yet. Screenshots come only from the demo, with made-up data.
 
 ## ✨ Highlights
 
@@ -95,7 +95,8 @@ npx supabase stop
 - Studio (the database UI): http://127.0.0.1:54323.
 - [`supabase/seed.sql`](supabase/seed.sql) creates two local test users (`admin` and `user`); their local-only logins are in the file. It creates no portfolio data.
 - Portfolio test data: import [`sample-data/demo.json`](sample-data/demo.json) through the Import screen with a local test passphrase.
-- Edge Function keys: copy [`supabase/functions/.env.example`](supabase/functions/.env.example) to `supabase/functions/.env`.
+- Edge Functions: `npx supabase functions serve` (keys: copy [`supabase/functions/.env.example`](supabase/functions/.env.example) to `supabase/functions/.env`; Yahoo and Frankfurter work without keys).
+- Sign in at http://localhost:5173 as `admin` or `user`, set a local test passphrase, then import `sample-data/demo.json` from the Import screen.
 
 </details>
 
@@ -103,11 +104,27 @@ npx supabase stop
 <summary><b>2. Production</b></summary>
 <br />
 
-1. Create a Supabase project. In **Authentication**, turn off public sign-ups and e-mail confirmation.
-2. Migrations are applied by CI on every merge to `main` (`supabase db push`).
-3. Create the first user and set `"role": "admin"` in its app metadata once, by hand. Further users are created from the admin area.
-4. Set the Edge Function secrets (`npx supabase secrets set ...`).
-5. Turn on 2FA for Supabase and GitHub.
+One-time setup, by hand:
+
+1. **Supabase project** (free plan). In **Authentication → Sign In / Providers**: turn off "Allow new users to sign up" and "Confirm email". Turn on 2FA for your Supabase account.
+2. **First admin**: Authentication → Users → *Add user* with e-mail `<username>@wm.local` and a password, *Auto Confirm* on. Then in the SQL editor, once:
+   ```sql
+   update auth.users
+      set raw_app_meta_data = raw_app_meta_data || '{"role":"admin","must_change_password":false}'
+    where email = '<username>@wm.local';
+   ```
+   Further users are created from the admin area (`#/admin`).
+3. **Price API keys** (free plans: EODHD, Alpha Vantage, MetalCharts, API Ninjas), as Edge Function secrets:
+   ```bash
+   npx supabase secrets set --project-ref <ref> EODHD_API_KEY=... ALPHA_VANTAGE_API_KEY=... METALCHARTS_API_KEY=... API_NINJAS_API_KEY=...
+   ```
+   Yahoo Finance and Frankfurter need no key.
+4. **GitHub repository settings**:
+   - *Secrets → Actions*: `SUPABASE_ACCESS_TOKEN` (account → Access Tokens), `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`.
+   - *Variables → Actions*: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (Project Settings → API; public by design).
+   - *Pages*: Source = **GitHub Actions**. Turn on 2FA for GitHub.
+5. **Release**: merge `develop` into `main`. The *Deploy* workflow tests, applies the migrations (`supabase db push`), deploys the Edge Functions and publishes the app. The *Keep-alive* workflow pings the project weekly.
+6. Sign in as the admin, set your encryption passphrase and store it and the recovery code in a password manager.
 
 Never run `supabase/seed.sql` on production.
 
@@ -163,20 +180,18 @@ supabase/
   config.jsonc         local stack configuration
   migrations/          the schema, as migrations
   seed.sql             local test users (Docker only)
-  functions/           Edge Functions (get-quotes, admin; not yet) and .env.example
+  functions/           Edge Functions: get-quotes (prices), admin (users, backup); .env.example
 sample-data/           demo.json: made-up data in the import format
 docs/                  logo and screenshots (made-up data only)
-frontend/              the app: Vite + React + TypeScript
+frontend/              the app: Vite + React + TypeScript (src/data, domain, crypto, screens, ui)
+.github/workflows/     test (every branch), deploy (main), keep-alive (weekly)
 ```
 
 ## 🗺️ Roadmap
 
-1. Verify the price sources for every exchange needed (Xetra, LSE, Euronext Amsterdam).
-2. Project structure and the data-source interface (Supabase + Demo).
-3. Login, then the encryption module (setup, unlock, recovery).
-4. Rules engine and valuation methods.
-5. Dashboard, entry forms, history and snapshots, backup and export.
-6. Admin area, CI/CD and keep-alive.
+1. Production setup (see *Getting started → Production*) and the first release.
+2. Verify the price sources with real keys: every exchange needed, GBX vs. GBP on each source, and the xaus.com and MetalCharts adapters (their endpoints are still to be confirmed).
+3. Later, if needed: EODHD paid plan for guaranteed near-live prices.
 
 <br />
 
