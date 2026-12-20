@@ -156,5 +156,5 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-# Project docs (local only)
-docs/
+# Supabase CLI local state
+supabase/.temp/
