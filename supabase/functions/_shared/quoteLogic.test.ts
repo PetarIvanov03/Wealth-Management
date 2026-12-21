@@ -43,7 +43,7 @@ describe('normalize and conversions', () => {
   it('maps symbols per source', () => {
     expect(yahooSymbol('WRLD.XETRA')).toBe('WRLD.DE');
     expect(yahooSymbol('USEQ.LSE')).toBe('USEQ.L');
-    expect(yahooSymbol('IJPA.AS')).toBe('IJPA.AS');
+    expect(yahooSymbol('ABCD.AS')).toBe('ABCD.AS');
     expect(alphaVantageSymbol('USEQ.LSE')).toBe('USEQ.LON');
     expect(alphaVantageSymbol('WRLD.XETRA')).toBe('WRLD.DEX');
   });
