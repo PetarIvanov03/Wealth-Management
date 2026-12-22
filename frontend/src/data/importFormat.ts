@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RATE_KINDS } from './types';
 
 // The Import format: plain JSON with accounts, instruments, assets, entries and
 // groups (groups carry their members). Every object has a local `key`;
@@ -75,7 +76,7 @@ export const importEntrySchema = z.discriminatedUnion('type', [
   z.object({ ...amount, type: z.literal('withdraw') }),
   z.object({ ...amount, type: z.literal('valuation') }),
   z.object({ ...amount, type: z.literal('fee') }),
-  z.object({ ...entryBase, type: z.literal('rate_change'), annualRatePct: num }),
+  z.object({ ...entryBase, type: z.literal('rate_change'), annualRatePct: num, rateKind: z.enum(RATE_KINDS).optional() }),
   z.object({ ...income, type: z.literal('dividend') }),
   z.object({ ...income, type: z.literal('interest') }),
   z.object({ ...entryBase, type: z.literal('split'), ratio: num.positive() }),

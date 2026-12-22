@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { createContext, useContext } from 'react';
 import type { Asset, Entry, EntryType, Quote } from '../data/types';
-import { ENTRY_TYPE_LABELS } from '../domain/forms';
+import { ENTRY_TYPE_LABELS, rateKindSuffix } from '../domain/forms';
 import type { PriceInfo } from '../ui/components';
 import { formatMoney, formatPercent, formatQuantity } from '../ui/format';
 
@@ -90,7 +90,7 @@ export function entrySummary(e: Entry, money: (n: number, c?: string) => string)
       return { detail: `${formatQuantity(p.quantity)} × ${price}${p.feesEur ? ` · fees ${money(p.feesEur)}` : ''}`, amount: p.totalEur };
     }
     case 'rate_change':
-      return { detail: `${formatPercent(e.payload.annualRatePct)} a year`, amount: null };
+      return { detail: `${formatPercent(e.payload.annualRatePct)} ${rateKindSuffix(e.payload.rateKind)}`, amount: null };
     case 'split':
       return { detail: `${formatQuantity(e.payload.ratio)}-for-1`, amount: null };
     case 'dividend':

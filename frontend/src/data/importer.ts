@@ -114,7 +114,7 @@ function toNewEntry(e: ImportEntry, assetId: Id, accounts: Map<string, Id>): New
     case 'fee':
       return { ...base, entryType: e.type, payload: { amountEur: e.amountEur, note: e.note } };
     case 'rate_change':
-      return { ...base, entryType: e.type, payload: { annualRatePct: e.annualRatePct, note: e.note } };
+      return { ...base, entryType: e.type, payload: { annualRatePct: e.annualRatePct, ...(e.rateKind ? { rateKind: e.rateKind } : {}), note: e.note } };
     case 'dividend':
     case 'interest':
       return {

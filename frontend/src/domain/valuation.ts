@@ -1,4 +1,4 @@
-import type { Asset, Category, Entry, Id, Instrument, IsoDate } from '../data/types';
+import type { Asset, Category, Entry, Id, Instrument, IsoDate, RateChangePayload, RateKind } from '../data/types';
 import { compileExpression, ExpressionError } from './expression';
 import type { AssetTypeRules, ValuationMethod } from './rules';
 
@@ -54,6 +54,8 @@ export interface AssetValuation {
   /** Interest accrued since the latest valuation (sync point). */
   accruedInterest: number | null;
   currentRatePct: number | null;
+  /** Kind of the current rate; null without a rate. */
+  currentRateKind: RateKind | null;
   /** Date of the valuation the value is based on (sync point / estimate). */
   lastValuationDate: IsoDate | null;
   /** Units are held but there is no price (or no FX rate): value counted as 0. */
@@ -162,14 +164,23 @@ export interface BalanceResult {
   /** Interest accrued since the anchor (0 without a rate). */
   accrued: number;
   currentRatePct: number | null;
+  currentRateKind: RateKind | null;
   anchorDate: IsoDate | null;
   /** Amount counted as invested before any deposit: the first entry, if it is a valuation. */
   openingBalance: number;
 }
 
 /**
+ * Interest for one day, as a fraction of the balance. APY already includes the
+ * compounding; a nominal rate does not. A missing kind means nominal.
+ */
+export function dailyRate({ annualRatePct, rateKind }: Pick<RateChangePayload, 'annualRatePct' | 'rateKind'>): number {
+  return rateKind === 'apy' ? (1 + annualRatePct / 100) ** (1 / 365) - 1 : annualRatePct / 100 / 365;
+}
+
+/**
  * Latest `valuation` (sync point) + deposits − withdrawals after it, with interest
- * accrued every day at the rate in effect that day (annualRatePct / 365). Interest
+ * accrued every day at the rate in effect that day (see dailyRate). Interest
  * is credited daily, so it compounds daily. Flows on the anchor's own date are
  * taken as already included in the synced balance. Flows on a day earn interest
  * from that day on.
@@ -184,14 +195,16 @@ export function balanceAt(sorted: Entry[], asOf: IsoDate, withInterest: boolean)
   for (const e of upTo) if (e.entryType === 'valuation') anchor = e;
 
   const rates = upTo.filter((e) => e.entryType === 'rate_change');
-  const rateOn = (day: number): number => {
-    let r = 0;
+  const rateOn = (day: number): RateChangePayload | null => {
+    let r: RateChangePayload | null = null;
     for (const e of rates) {
-      if (dayNumber(e.entryDate) <= day && e.entryType === 'rate_change') r = e.payload.annualRatePct;
+      if (dayNumber(e.entryDate) <= day && e.entryType === 'rate_change') r = e.payload;
     }
     return r;
   };
-  const currentRatePct = rates.length ? rateOn(end) : null;
+  const current = rateOn(end);
+  const currentRatePct = current?.annualRatePct ?? null;
+  const currentRateKind = current ? (current.rateKind ?? 'nominal') : null;
 
   // Balance changes by day, after the anchor.
   const flows = new Map<number, number>();
@@ -212,14 +225,15 @@ export function balanceAt(sorted: Entry[], asOf: IsoDate, withInterest: boolean)
   for (let day = startDay; day < end; day++) {
     balance += flows.get(day) ?? 0;
     if (withInterest) {
-      const interest = (balance * rateOn(day)) / 100 / 365;
+      const rate = rateOn(day);
+      const interest = rate ? balance * dailyRate(rate) : 0;
       balance += interest;
       accrued += interest;
     }
   }
   if (startDay <= end) balance += flows.get(end) ?? 0;
 
-  return { balance, accrued, currentRatePct, anchorDate: anchor?.entryDate ?? null, openingBalance };
+  return { balance, accrued, currentRatePct, currentRateKind, anchorDate: anchor?.entryDate ?? null, openingBalance };
 }
 
 function latestValuation(sorted: Entry[], asOf: IsoDate): { amount: number; date: IsoDate } | null {
@@ -259,6 +273,7 @@ export function valueAsset(input: ValueAssetInput): AssetValuation {
     discountPct: null,
     accruedInterest: null,
     currentRatePct: null,
+    currentRateKind: null,
     lastValuationDate: null,
     missingPrice: false,
     formulaError: null,
@@ -308,6 +323,7 @@ export function valueAsset(input: ValueAssetInput): AssetValuation {
       if (accrue) {
         v.accruedInterest = b.accrued;
         v.currentRatePct = b.currentRatePct;
+        v.currentRateKind = b.currentRateKind;
       }
       break;
     }

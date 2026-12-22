@@ -95,8 +95,12 @@ export interface AmountPayload {
   amountEur: number;
   note: string;
 }
+export const RATE_KINDS = ['apy', 'nominal'] as const;
+export type RateKind = (typeof RATE_KINDS)[number];
 export interface RateChangePayload {
   annualRatePct: number;
+  /** Missing (entries made before the field existed) means `nominal`. */
+  rateKind?: RateKind;
   note: string;
 }
 export interface IncomePayload {

@@ -1,10 +1,10 @@
-import type { AssetPayload, EntryPayloadMap, EntryType, IsoDate } from '../data/types';
+import { RATE_KINDS, type AssetPayload, type Entry, type EntryPayloadMap, type EntryType, type IsoDate, type RateKind } from '../data/types';
 import type { AssetField, AssetTypeRules } from './rules';
 
 // Forms are generated from the rules (assetFields, entryTypes) and validated
 // here, in the browser: the database only ever sees ciphertext.
 
-export type EntryFieldKind = 'quantity' | 'money' | 'moneyEur' | 'currency' | 'fx' | 'percent' | 'ratio' | 'account' | 'text';
+export type EntryFieldKind = 'quantity' | 'money' | 'moneyEur' | 'currency' | 'fx' | 'percent' | 'ratio' | 'rateKind' | 'account' | 'text';
 
 export interface EntryFieldMeta {
   label: string;
@@ -31,6 +31,11 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   transfer_out: 'Transfer out',
 };
 
+export const RATE_KIND_LABELS: Record<RateKind, string> = { apy: 'APY', nominal: 'Nominal' };
+
+/** `2.50% APY`, `2.47% nominal`. A missing kind means nominal. */
+export const rateKindSuffix = (kind: RateKind | null | undefined): string => (kind === 'apy' ? 'APY' : 'nominal');
+
 export const CURRENCIES = ['EUR', 'GBP'] as const;
 
 const FIELD_META: Record<string, EntryFieldMeta> = {
@@ -44,6 +49,7 @@ const FIELD_META: Record<string, EntryFieldMeta> = {
   amountOriginal: { label: 'Amount in original currency', kind: 'money', required: true, min: 0 },
   currency: { label: 'Currency', kind: 'currency', required: true },
   annualRatePct: { label: 'Annual rate', kind: 'percent', required: true, min: 0 },
+  rateKind: { label: 'Rate type', kind: 'rateKind', required: true, hint: 'APY already includes compounding' },
   ratio: { label: 'Split ratio', kind: 'ratio', required: true, min: 0, exclusive: true, hint: 'e.g. 2 for a 2-for-1 split' },
   fromAccountId: { label: 'From account', kind: 'account', required: false },
   toAccountId: { label: 'To account', kind: 'account', required: false },
@@ -120,6 +126,10 @@ export function validateEntry(rules: AssetTypeRules, entryType: EntryType, date:
         if (!/^[A-Z]{3}$/.test(raw)) errors[f] = 'Choose a currency';
         else payload[f] = raw;
         break;
+      case 'rateKind':
+        if (!(RATE_KINDS as readonly string[]).includes(raw)) errors[f] = 'Choose APY or nominal';
+        else payload[f] = raw;
+        break;
       case 'account':
         payload[f] = raw || null;
         break;
@@ -141,9 +151,14 @@ export function validateEntry(rules: AssetTypeRules, entryType: EntryType, date:
   return { ok: true, entry: { entryType, entryDate: date as IsoDate, payload } as unknown as EntryDraft };
 }
 
-/** Form values from an existing payload (for editing). */
-export function entryToValues<K extends EntryType>(payload: EntryPayloadMap[K]): FormValues {
-  const out: FormValues = {};
+/** Starting values of a new entry that do not depend on the asset. */
+export function newEntryDefaults(entryType: EntryType): FormValues {
+  return entryType === 'rate_change' ? { rateKind: 'apy' } : {};
+}
+
+/** Form values from an existing entry (for editing). A rate without a kind is nominal. */
+export function entryToValues({ entryType, payload }: Pick<Entry, 'entryType' | 'payload'>): FormValues {
+  const out: FormValues = entryType === 'rate_change' ? { rateKind: 'nominal' } : {};
   for (const [k, v] of Object.entries(payload as object)) out[k] = v == null ? '' : String(v);
   return out;
 }

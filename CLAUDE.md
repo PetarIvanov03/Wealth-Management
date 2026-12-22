@@ -38,7 +38,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 - Forms are generated from the rules and validated in the frontend (the database only sees ciphertext).
 - Entry types (code): `buy`, `sell`, `deposit`, `withdraw`, `valuation`, `rate_change`, `dividend`, `interest`, `fee`, `split`, `transfer_in`, `transfer_out`.
 - **Results wording — never "profit"**: Invested (buys/deposits, EUR incl. fees), Sold/received (sells/withdrawals, dividends, paid-out interest), Current value, **Result** = current value + sold − invested. Standalone fees count as invested.
-- Net quantity = Σ buy − Σ sell. Gold value = quantity × gramsPerUnit × price/g × (1 − discountPct/100). `interest_accrual`: latest `valuation` anchor + deposits − withdrawals + interest accrued daily at `annualRatePct / 365`, with the type's notice in the UI.
+- Net quantity = Σ buy − Σ sell. Gold value = quantity × gramsPerUnit × price/g × (1 − discountPct/100). `interest_accrual`: latest `valuation` anchor + deposits − withdrawals + interest accrued daily at the rate in effect (`rateKind` `apy`: `(1 + annualRatePct/100)^(1/365) − 1`; `nominal` or missing: `annualRatePct / 100 / 365`), with the type's notice in the UI.
 - Net worth = Σ current value × sign over assets with `includeInTotal` (default true).
 
 ## Databases and environments
@@ -74,7 +74,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 - **Soft delete goes through `public.soft_delete(p_table text, p_id uuid)`** (`rpc/soft_delete`). A plain update of `deleted_at` fails RLS, because the updated row no longer passes `own_select`. The function is `security definer` with `set search_path = ''`, has a hard allowlist of the tables above, sets `deleted_at = now()` only where `id = p_id and user_id = auth.uid() and deleted_at is null`, and raises (`P0001`, HTTP 400) if no row matched (`42501` for a table outside the allowlist). Execute is revoked from `public` and `anon`, granted to `authenticated`. The audit trigger logs it as `soft_delete` with `user_id` = `auth.uid()`.
 - `user_keys`: select, insert, update; no delete. `snapshots`: select, insert only (immutable). `manual_prices`: `own_rows` for all.
 
-**Payloads** (JSON before encryption): `assets` `{ name, …assetFields, note }`; `entries` by type: `buy`/`sell` `{ quantity, unitPrice, priceCurrency, fxRateToEur, totalEur, feesEur, note }`, `deposit`/`withdraw`/`valuation`/`fee` `{ amountEur, note }`, `rate_change` `{ annualRatePct, note }`, `dividend`/`interest` `{ amountEur, amountOriginal, currency, note }`, `split` `{ ratio, note }`, `transfer_in`/`transfer_out` `{ quantity | amountEur, fromAccountId | toAccountId, note }`; `snapshots` `{ netWorth, investments, cash, other, liabilities, byCategory, byAsset }`.
+**Payloads** (JSON before encryption): `assets` `{ name, …assetFields, note }`; `entries` by type: `buy`/`sell` `{ quantity, unitPrice, priceCurrency, fxRateToEur, totalEur, feesEur, note }`, `deposit`/`withdraw`/`valuation`/`fee` `{ amountEur, note }`, `rate_change` `{ annualRatePct, rateKind, note }` (`rateKind` is `apy` or `nominal`; missing means `nominal`), `dividend`/`interest` `{ amountEur, amountOriginal, currency, note }`, `split` `{ ratio, note }`, `transfer_in`/`transfer_out` `{ quantity | amountEur, fromAccountId | toAccountId, note }`; `snapshots` `{ netWorth, investments, cash, other, liabilities, byCategory, byAsset }`.
 
 ## Encryption (browser, Web Crypto)
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ASSET_TYPE_RULES } from './assetTypeDefinitions';
-import { entryFieldMeta, isIsoDate, parseNumber, suggestTotalEur, validateAssetFields, validateEntry } from './forms';
+import { entry } from './testHelpers';
+import { entryFieldMeta, entryToValues, isIsoDate, newEntryDefaults, parseNumber, suggestTotalEur, validateAssetFields, validateEntry } from './forms';
 
 const ETF = ASSET_TYPE_RULES.etf!;
 const GOLD = ASSET_TYPE_RULES.gold!;
@@ -57,7 +58,7 @@ describe('validateEntry', () => {
   });
 
   it('validates a rate change and a sync-point valuation', () => {
-    expect(validateEntry(SAVINGS, 'rate_change', '2026-08-01', { annualRatePct: '2.1' })).toMatchObject({ ok: true, entry: { payload: { annualRatePct: 2.1, note: '' } } });
+    expect(validateEntry(SAVINGS, 'rate_change', '2026-08-01', { annualRatePct: '2.1', rateKind: 'nominal' })).toMatchObject({ ok: true, entry: { payload: { annualRatePct: 2.1, rateKind: 'nominal', note: '' } } });
     expect(validateEntry(SAVINGS, 'valuation', '2026-01-01', { amountEur: '-5' })).toMatchObject({ ok: false, errors: { amountEur: 'Must be at least 0' } });
   });
 
@@ -74,6 +75,23 @@ describe('validateEntry', () => {
     expect(entryFieldMeta('valuation', 'amountEur', VEHICLE).label).toBe('Estimated value (EUR)');
     expect(entryFieldMeta('valuation', 'amountEur', ASSET_TYPE_RULES.liability).label).toBe('Outstanding amount (EUR)');
     expect(entryFieldMeta('buy', 'quantity', GOLD).label).toBe('Bars / coins');
+  });
+});
+
+describe('rateKind in the entry form', () => {
+  it('a new rate change starts with APY; other types have no default', () => {
+    expect(newEntryDefaults('rate_change')).toEqual({ rateKind: 'apy' });
+    expect(newEntryDefaults('deposit')).toEqual({});
+  });
+  it('an old entry without rateKind opens as nominal, a stored kind is kept', () => {
+    expect(entryToValues(entry('a', 'rate_change', '2026-01-01', { annualRatePct: 2.47 }))).toEqual({ annualRatePct: '2.47', rateKind: 'nominal', note: '' });
+    expect(entryToValues(entry('a', 'rate_change', '2026-01-01', { annualRatePct: 2.5, rateKind: 'apy' }))).toMatchObject({ rateKind: 'apy' });
+    expect(entryToValues(entry('a', 'deposit', '2026-01-01', { amountEur: 5 }))).toEqual({ amountEur: '5', note: '' });
+  });
+  it('rejects a missing or unknown kind', () => {
+    for (const rateKind of ['', 'APY', 'other']) {
+      expect(validateEntry(SAVINGS, 'rate_change', '2026-08-01', { annualRatePct: '2.1', rateKind })).toEqual({ ok: false, errors: { rateKind: 'Choose APY or nominal' } });
+    }
   });
 });
 
