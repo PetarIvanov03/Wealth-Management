@@ -81,6 +81,24 @@ describe('parseImportFile', () => {
     expect(paths).toContain('entries[2].date');
   });
 
+  it('rateKind: optional, apy or nominal, anything else is an error', () => {
+    const parse = (extra: Record<string, unknown>) => {
+      const data = minimal() as { entries: Record<string, unknown>[] };
+      data.entries.push({ key: 'r1', asset: 'a1', type: 'rate_change', date: '2026-01-02', annualRatePct: 2.5, ...extra });
+      return parseImportFile(data);
+    };
+    for (const rateKind of ['apy', 'nominal']) {
+      const r = parse({ rateKind });
+      expect(r.ok && r.data.entries[1]).toMatchObject({ annualRatePct: 2.5, rateKind });
+    }
+    const old = parse({});
+    expect(old.ok && old.data.entries[1]).toEqual({ key: 'r1', asset: 'a1', type: 'rate_change', date: '2026-01-02', annualRatePct: 2.5, note: '' });
+    for (const rateKind of ['APY', 'gross', '', null, 1]) {
+      const bad = parse({ rateKind });
+      expect(bad.ok ? [] : bad.issues.map((i) => i.path)).toEqual(['entries[1].rateKind']);
+    }
+  });
+
   it('requires quantity or amount on a transfer', () => {
     const data = minimal() as { entries: Record<string, unknown>[] };
     data.entries.push({ key: 'e2', asset: 'a1', type: 'transfer_out', date: '2026-01-03', toAccount: 'acc' });
