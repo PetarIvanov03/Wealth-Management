@@ -1,8 +1,9 @@
 {
   "permissions": {
-    "allow": [
+    "ask": [
       "Bash(git push)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(gh pr create*)"
     ],
     "deny": [
       "Bash(git push origin main)",
