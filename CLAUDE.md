@@ -2,7 +2,7 @@
 
 A private web app for a few users: each user gathers all their assets in one place and sees their net worth. Every user's data is encrypted in their own browser; the admin manages accounts but can never read anyone's data. Currency: **EUR only** (GBP→EUR only for GBP-quoted instruments).
 
-**Full documentation lives in the private sibling repo `../Wealth-Management-Private/`:** `spec.md` (decisions), `db-schema.md` (schema and rules), `design.md` (screens, flows, states), `ui-design.md` (visual design and motion), `repos-and-workflow.md`. Read the relevant ones before any task touching architecture, the database, encryption or the UI. Personal data (real holdings, test data with real instruments) also lives there: read it when a task needs it; **never copy it into this repo**.
+Planning documents are kept outside this repo. If they are available in the session, follow them; never copy personal data here.
 
 ## Architecture
 
@@ -50,9 +50,9 @@ A private web app for a few users: each user gathers all their assets in one pla
 
 - Supabase CLI via `npx supabase ...`. Local Studio: http://127.0.0.1:54323. Local Edge Functions: `npx supabase functions serve`.
 - Schema = `supabase/migrations/*.sql` only (no `schema.sql`). Check every migration with `npx supabase db reset` before merging to `develop`.
-- **Until the first release reaches production, the initial migration may be rewritten in place.** After that, migrations are append-only; never edit an applied one.
+- **Migrations are append-only** (`v0.1.0` is released): never edit an applied one; every change is a new file.
 - `supabase/seed.sql`: only local test users `admin` and `user` (`<username>@wm.local`, local-only passwords, role in `app_metadata`). Never on production. No portfolio rows (they need encryption).
-- Portfolio test data comes from JSON in the **Import format** (`sample-data/demo.json` here; realistic test JSON in the private repo), loaded through the Import screen or the import script with a local test passphrase.
+- Portfolio test data comes from JSON in the **Import format** (`sample-data/demo.json`), loaded through the Import screen or the import script with a local test passphrase.
 - Do not change `supabase/config.jsonc` without asking.
 
 ## Database schema (`supabase/migrations/`; do not change it without asking)
@@ -125,14 +125,15 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 | `feature/<name>` | `develop` | `develop` | One feature, fix or docs change per branch. |
 | `release/<version>` | `develop` | `main` and `develop` | Stabilisation before a release; tag `v<version>` on `main`. |
 | `hotfix/<name>` | `main` | `main` and `develop` | Urgent fix to production. |
+| `experiment/<name>` | `develop` | never | Trying uncertain ideas; no PR. |
 
-- Never commit directly to `main` or `develop`; work on a `feature/*` (or `hotfix/*`) branch.
+- Never commit directly to `main` or `develop`; work on a `feature/*` (or `hotfix/*`, `experiment/*`) branch.
 - Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable. A merge into `main` deploys and migrates production.
 
 ## Commits, pushes and pull requests
 
-- **Commit and push your own `feature/*` and `hotfix/*` branches without asking.** Report what you committed and pushed.
-- **Open PRs yourself, always into `develop`.** Never merge your own PRs; the user reviews and merges them.
+- **Commit and push only your own `feature/*`, `hotfix/*` and `experiment/*` branches, and only after the user approves the changes.** Report what you committed and pushed.
+- **Open PRs only into `develop`, and only after the user has tested the work.** Never merge your own PRs; the user reviews and merges them.
 - **`main` is the user's only:** never push to `main`, never open a PR into `main`, never merge into it. Release and hotfix merges into `main` are done by the user.
 - `develop` gets changes only through PRs.
 - Never force-push and never use `--no-verify`. Enforced by `.claude/settings.json` (deny rules) and a local `pre-push` hook.
