@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { usePortfolio } from '../app/PortfolioContext';
 import { useDataSource } from '../data/DataSourceContext';
 import type { Entry } from '../data/types';
+import { rateKindSuffix } from '../domain/forms';
 import { sortEntries, type AssetValuation } from '../domain/valuation';
 import type { AssetTypeRules, ResultKey } from '../domain/rules';
 import { Money } from '../ui/AnimatedNumber';
@@ -225,7 +226,7 @@ function MethodPanel({ v, rules, priceChip, instrumentLabel }: { v: AssetValuati
     case 'interest_accrual':
       tiles.push(<StatTile key="a" label="Amount now" value={v.currentValue} format={(n) => m(n)} caption="estimated" />);
       tiles.push(<StatTile key="i" label="Accrued interest" value={v.accruedInterest ?? 0} format={(n) => formatMoney(n, 'EUR', { sign: true })} tone="positive" caption="since the last sync" />);
-      tiles.push(<StatTile key="r" label="Current rate" value={v.currentRatePct ?? 0} format={(n) => `${formatPercent(n)} a year`} sensitive={false} caption={v.currentRatePct == null ? 'No rate set' : 'accrued daily'} />);
+      tiles.push(<StatTile key="r" label="Current rate" value={v.currentRatePct ?? 0} format={(n) => (v.currentRatePct == null ? formatPercent(n) : `${formatPercent(n)} ${rateKindSuffix(v.currentRateKind)}`)} sensitive={false} caption={v.currentRatePct == null ? 'No rate set' : 'a year, accrued daily'} />);
       tiles.push(<StatTile key="s" label="Last sync" value={0} format={() => (v.lastValuationDate ? formatDateLong(v.lastValuationDate) : 'Never')} sensitive={false} caption="balance from the provider" />);
       break;
     case 'manual_valuation':

@@ -2,8 +2,13 @@ import { createClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setupKeys, unlockWithPassphrase } from '../../crypto/crypto';
 import { DataSourceError } from '../DataSource';
-import { exportEncryptedBackup } from './backup';
-import { loadUserKeys } from './keys';
+import { syncAssetTypes } from '../../app/syncAssetTypes';
+import { ASSET_TYPE_DEFINITIONS } from '../../domain/assetTypeDefinitions';
+import { entryToValues, validateEntry } from '../../domain/forms';
+import { parseRules } from '../../domain/rules';
+import { valueAsset } from '../../domain/valuation';
+import { exportEncryptedBackup, restoreEncryptedBackup } from './backup';
+import { createUserKeys, loadUserKeys } from './keys';
 import { LockedError, SupabaseDataSource, type KeyHolder } from './SupabaseDataSource';
 
 // Integration test against the local Supabase stack in Docker. Run with
@@ -16,6 +21,8 @@ const url = env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const anonKey = env.VITE_SUPABASE_ANON_KEY ?? '';
 const email = `${env['WM_LOCAL_USERNAME'] ?? 'user'}@wm.local`;
 const password = env['WM_LOCAL_PASSWORD'] ?? 'local-user-only';
+// Only for tests that need a throwaway user; printed by `npx supabase status`.
+const serviceKey = env['WM_LOCAL_SERVICE_ROLE_KEY'] ?? '';
 
 if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
   throw new Error(`Refusing to run integration tests against a non-local Supabase: ${url}`);
@@ -134,6 +141,78 @@ describe('SupabaseDataSource (local Docker)', () => {
       const backup = await exportEncryptedBackup(db);
       expect(backup.format).toBe('wealth-management-encrypted-backup');
       expect(Object.keys(backup.tables)).toContain('entries');
+    }
+  });
+
+  // Needs WM_LOCAL_SERVICE_ROLE_KEY: a backup can only be restored into an empty account.
+  it.skipIf(!serviceKey)('a backup from before rateKind restores, keeps its amount and can be edited to APY', async () => {
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+    const passphrase = 'integration test passphrase';
+    const testEmail = `${tag}@wm.local`;
+    const testPassword = crypto.randomUUID();
+    const newUser = async () => {
+      const { data, error } = await admin.auth.admin.createUser({ email: testEmail, password: testPassword, email_confirm: true, app_metadata: { role: 'user' } });
+      if (error) throw error;
+      const client = createClient(url, anonKey, { auth: { persistSession: false } });
+      const signIn = await client.auth.signInWithPassword({ email: testEmail, password: testPassword });
+      if (signIn.error) throw signIn.error;
+      return { id: data.user.id, client };
+    };
+    const removeUser = async (id: string) => {
+      const { error } = await admin.auth.admin.deleteUser(id);
+      if (error) throw error;
+    };
+
+    // The old state: type rules and an encrypted rate entry that do not know rateKind.
+    const current = ASSET_TYPE_DEFINITIONS.find((d) => d.code === 'savings_account')!;
+    const oldRules = structuredClone(current.rules) as { entryTypes: Record<string, { fields: string[] }> };
+    oldRules.entryTypes.rate_change!.fields = ['annualRatePct', 'note'];
+    let userId = '';
+    try {
+      const first = await newUser();
+      userId = first.id;
+      const setup = await setupKeys(passphrase, { iterations: 1000 });
+      await createUserKeys(first.client, first.id, setup.keys);
+      const before = new SupabaseDataSource(first.client, { current: setup.dek });
+      const [type] = await before.assetTypes.upsertByCode([{ ...current, rules: oldRules }]);
+      const asset = await before.assets.create({ assetTypeId: type!.id, accountId: null, instrumentId: null, isArchived: false, sortOrder: 0, payload: { name: 'Test savings', note: '' } });
+      await before.entries.create({ assetId: asset.id, entryType: 'valuation', entryDate: '2026-01-01', payload: { amountEur: 10000, note: '' } });
+      await before.entries.create({ assetId: asset.id, entryType: 'rate_change', entryDate: '2026-01-01', payload: { annualRatePct: 2.4693, note: 'old' } });
+      const backup = JSON.parse(JSON.stringify(await exportEncryptedBackup(first.client)));
+      await removeUser(first.id);
+      userId = '';
+
+      const second = await newUser();
+      userId = second.id;
+      await restoreEncryptedBackup(second.client, second.id, backup);
+      const dek = await unlockWithPassphrase((await loadUserKeys(second.client))!, passphrase);
+      const after = new SupabaseDataSource(second.client, { current: dek });
+      expect(await syncAssetTypes(after)).toBe(true);
+      const rules = parseRules((await after.assetTypes.list()).find((t) => t.code === 'savings_account')!.rules);
+      expect(rules.entryTypes.rate_change!.fields).toContain('rateKind');
+
+      const amount = async () =>
+        valueAsset({ asset, rules, entries: await after.entries.list(), instrument: null, market: { getPrice: () => null, fxToEur: () => null }, asOf: '2027-01-01' }).currentValue;
+      const rateEntry = async () => (await after.entries.list()).find((e) => e.entryType === 'rate_change')!;
+      // Syncing the types leaves the entry itself alone.
+      const old = await rateEntry();
+      expect(old.payload).toEqual({ annualRatePct: 2.4693, note: 'old' });
+      const oldAmount = await amount();
+      expect(oldAmount).toBeCloseTo(10000 * (1 + 2.4693 / 100 / 365) ** 365, 6);
+
+      const save = async (changes: Record<string, string>) => {
+        const r = validateEntry(rules, 'rate_change', old.entryDate, { ...entryToValues(old), ...changes });
+        if (!r.ok) throw new Error(JSON.stringify(r.errors));
+        await after.entries.update(old.id, { ...r.entry, assetId: asset.id });
+      };
+      await save({});
+      expect(await amount()).toBe(oldAmount);
+      await save({ annualRatePct: '2.50', rateKind: 'apy' });
+      expect((await rateEntry()).payload).toEqual({ annualRatePct: 2.5, rateKind: 'apy', note: 'old' });
+      expect(await amount()).toBeCloseTo(10250, 6);
+      expect(Math.abs((await amount()) - oldAmount)).toBeLessThan(0.01);
+    } finally {
+      if (userId) await removeUser(userId);
     }
   });
 

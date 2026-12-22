@@ -30,6 +30,23 @@ describe('plain export', () => {
   });
 });
 
+describe('rateKind in export and import', () => {
+  it('survives import → export → import; an entry without it stays without it', async () => {
+    const file = structuredClone(demoJson) as { entries: Record<string, unknown>[] };
+    const [first] = file.entries.filter((e) => e.type === 'rate_change');
+    first!.rateKind = 'apy';
+    const kinds = async (ds: DataSource) => (await ds.entries.list()).flatMap((e) => (e.entryType === 'rate_change' ? [[e.entryDate, e.payload.rateKind]] : []));
+    const expected = [['2026-01-01', 'apy'], ['2026-08-01', undefined]];
+
+    const a = await DemoDataSource.fromImport(file, ASSET_TYPE_DEFINITIONS);
+    expect(await kinds(a)).toEqual(expected);
+    const json = JSON.parse(JSON.stringify(await exportPlain(a)));
+    const b = await DemoDataSource.fromImport(json, ASSET_TYPE_DEFINITIONS);
+    expect(await kinds(b)).toEqual(expected);
+    expect(await totals(b)).toEqual(await totals(a));
+  });
+});
+
 describe('checkImportAgainstRules', () => {
   it('accepts the demo data', () => {
     const parsed = parseImportFile(demoJson);

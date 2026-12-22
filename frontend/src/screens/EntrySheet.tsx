@@ -2,8 +2,8 @@ import { Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { usePortfolio } from '../app/PortfolioContext';
 import { useDataSource } from '../data/DataSourceContext';
-import type { Entry, EntryType } from '../data/types';
-import { CURRENCIES, ENTRY_TYPE_LABELS, entryFieldMeta, entryToValues, suggestTotalEur, validateEntry, type FormErrors, type FormValues } from '../domain/forms';
+import { RATE_KINDS, type Entry, type EntryType } from '../data/types';
+import { CURRENCIES, ENTRY_TYPE_LABELS, entryFieldMeta, entryToValues, newEntryDefaults, RATE_KIND_LABELS, suggestTotalEur, validateEntry, type FormErrors, type FormValues } from '../domain/forms';
 import { allowedEntryTypes } from '../domain/rules';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { Button, Input, Select } from '../ui/components';
@@ -24,7 +24,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
   const [chosenAsset, setChosenAsset] = useState<string | undefined>(assetId);
   const [type, setType] = useState<EntryType | null>(entry?.entryType ?? null);
   const [date, setDate] = useState(entry?.entryDate ?? formatDate(new Date()));
-  const [values, setValues] = useState<FormValues>(entry ? entryToValues(entry.payload) : {});
+  const [values, setValues] = useState<FormValues>(entry ? entryToValues(entry) : {});
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
@@ -35,7 +35,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
     setChosenAsset(assetId);
     setType(entry?.entryType ?? null);
     setDate(entry?.entryDate ?? formatDate(new Date()));
-    setValues(entry ? entryToValues(entry.payload) : {});
+    setValues(entry ? entryToValues(entry) : {});
     setErrors({});
     setSearch('');
   }, [open, assetId, entry]);
@@ -50,9 +50,11 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
     if (open && !type && allowed.length === 1) setType(allowed[0]!);
   }, [open, type, allowed]);
 
-  // Defaults for a new trade: the instrument's currency and today's FX rate.
+  // Defaults for a new entry; for a trade, the instrument's currency and today's FX rate.
   useEffect(() => {
-    if (!open || entry || !type || !ins || !data) return;
+    if (!open || entry || !type) return;
+    setValues((v) => ({ ...newEntryDefaults(type), ...v }));
+    if (!ins || !data) return;
     if (type === 'buy' || type === 'sell') {
       setValues((v) => ({
         priceCurrency: v.priceCurrency ?? ins.currency,
@@ -182,6 +184,16 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
                         {CURRENCIES.map((c) => (
                           <option key={c} value={c}>
                             {c}
+                          </option>
+                        ))}
+                      </Select>
+                    );
+                  case 'rateKind':
+                    return (
+                      <Select key={f} {...common} onChange={(e) => set(f, e.target.value)}>
+                        {RATE_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {RATE_KIND_LABELS[k]}
                           </option>
                         ))}
                       </Select>

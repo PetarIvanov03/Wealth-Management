@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ASSET_TYPE_RULES } from './assetTypeDefinitions';
+import type { RateChangePayload } from '../data/types';
+import { entryToValues, validateEntry, type FormValues } from './forms';
 import { marketFrom } from './portfolio';
 import type { AssetTypeRules } from './rules';
 import { asset, buy, entry, instrument, sell } from './testHelpers';
@@ -318,6 +320,69 @@ describe('manual_valuation and liability', () => {
   it('no valuation yet → 0', () => {
     const a = asset();
     expect(valueAsset({ asset: a, rules: VEHICLE, entries: [], instrument: null, market, asOf: '2026-12-20' }).currentValue).toBe(0);
+  });
+});
+
+describe('interest_accrual: APY and nominal rates (rateKind)', () => {
+  const a = asset();
+  /** €10,000 on 2026-01-01, valued after 365 days. */
+  const afterOneYear = (rate: Partial<RateChangePayload>) =>
+    valueAsset({
+      asset: a,
+      rules: SAVINGS,
+      entries: [entry(a.id, 'valuation', '2026-01-01', { amountEur: 10000 }), entry(a.id, 'rate_change', '2026-01-01', rate)],
+      instrument: null,
+      market,
+      asOf: '2027-01-01',
+    });
+
+  it('2.50% APY on €10,000 for 365 days gives €10,250.00', () => {
+    const v = afterOneYear({ annualRatePct: 2.5, rateKind: 'apy' });
+    expect(v.currentValue).toBeCloseTo(10250, 6);
+    expect(v.accruedInterest).toBeCloseTo(250, 6);
+    expect(v.currentRatePct).toBe(2.5);
+    expect(v.currentRateKind).toBe('apy');
+  });
+
+  it('a rate without rateKind is calculated as before (nominal, rate / 365 a day)', () => {
+    const old = afterOneYear({ annualRatePct: 2.5 });
+    // 10,000 × (1 + 0.025 / 365)^365 = 10,253.14…, more than the APY result
+    expect(old.currentValue).toBeCloseTo(10000 * (1 + 2.5 / 100 / 365) ** 365, 6);
+    expect(old.currentValue).toBeCloseTo(10253.14, 2);
+    expect(old.currentRateKind).toBe('nominal');
+    expect(afterOneYear({ annualRatePct: 2.5, rateKind: 'nominal' }).currentValue).toBe(old.currentValue);
+  });
+
+  it('each rate change accrues by its own kind', () => {
+    const e = [
+      entry(a.id, 'valuation', '2026-01-01', { amountEur: 1000 }),
+      entry(a.id, 'rate_change', '2026-01-01', { annualRatePct: 3.65 }),
+      entry(a.id, 'rate_change', '2026-01-11', { annualRatePct: 2.5, rateKind: 'apy' }),
+    ];
+    const v = valueAsset({ asset: a, rules: SAVINGS, entries: e, instrument: null, market, asOf: '2026-01-21' });
+    expect(v.currentValue).toBeCloseTo(1000 * 1.0001 ** 10 * 1.025 ** (10 / 365), 8);
+    expect(v.currentRateKind).toBe('apy');
+  });
+
+  it('no rate: no kind and no interest', () => {
+    const v = valueAsset({ asset: a, rules: SAVINGS, entries: [entry(a.id, 'valuation', '2026-01-01', { amountEur: 1000 })], instrument: null, market, asOf: '2026-12-20' });
+    expect(v).toMatchObject({ currentValue: 1000, currentRatePct: null, currentRateKind: null });
+  });
+
+  it('editing an old 2.4693 entry: unchanged keeps the amount, 2.50 APY differs by less than €0.01', () => {
+    const old = entry(a.id, 'rate_change', '2026-01-01', { annualRatePct: 2.4693 });
+    const values = entryToValues(old);
+    const saved = (v: FormValues) => {
+      const r = validateEntry(SAVINGS, 'rate_change', old.entryDate, v);
+      if (!r.ok || r.entry.entryType !== 'rate_change') throw new Error('invalid');
+      return r.entry.payload;
+    };
+    const before = afterOneYear({ annualRatePct: 2.4693 }).currentValue;
+    expect(afterOneYear(saved(values)).currentValue).toBe(before);
+
+    const edited = saved({ ...values, annualRatePct: '2.50', rateKind: 'apy' });
+    expect(edited).toEqual({ annualRatePct: 2.5, rateKind: 'apy', note: '' });
+    expect(Math.abs(afterOneYear(edited).currentValue - before)).toBeLessThan(0.01);
   });
 });
 

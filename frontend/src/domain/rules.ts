@@ -29,7 +29,7 @@ export const ENTRY_PAYLOAD_KEYS: { readonly [K in EntryType]: readonly (keyof En
   withdraw: ['amountEur', 'note'],
   valuation: ['amountEur', 'note'],
   fee: ['amountEur', 'note'],
-  rate_change: ['annualRatePct', 'note'],
+  rate_change: ['annualRatePct', 'rateKind', 'note'],
   dividend: ['amountEur', 'amountOriginal', 'currency', 'note'],
   interest: ['amountEur', 'amountOriginal', 'currency', 'note'],
   split: ['ratio', 'note'],

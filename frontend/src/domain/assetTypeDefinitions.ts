@@ -93,7 +93,7 @@ export const ASSET_TYPE_RULES: Readonly<Record<string, AssetTypeRules>> = {
     entryTypes: {
       deposit: { fields: amount },
       withdraw: { fields: amount },
-      rate_change: { fields: ['annualRatePct', 'note'] },
+      rate_change: { fields: ['annualRatePct', 'rateKind', 'note'] },
       valuation: { fields: amount },
       interest: { fields: ['amountEur', 'amountOriginal', 'currency', 'note'] },
     },

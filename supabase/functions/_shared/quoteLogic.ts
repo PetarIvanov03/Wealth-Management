@@ -69,7 +69,7 @@ export function isSuspiciousJump(next: number, previous: number | null | undefin
   return Math.abs(next / previous - 1) > MAX_JUMP;
 }
 
-/** Map our api_symbol (e.g. WRLD.XETRA, USEQ.LSE, IJPA.AS) to Yahoo's ticker. */
+/** Map our api_symbol (e.g. WRLD.XETRA, USEQ.LSE, ABCD.AS) to Yahoo's ticker. */
 export function yahooSymbol(apiSymbol: string): string {
   const [base, ex] = apiSymbol.split('.');
   const map: Record<string, string> = { XETRA: 'DE', LSE: 'L', AS: 'AS', PA: 'PA', MI: 'MI', SW: 'SW', F: 'F' };
