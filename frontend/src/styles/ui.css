@@ -442,6 +442,22 @@ textarea.textarea {
 .segmented__item--active {
   color: var(--text);
 }
+/* Phones: more than three labels do not fit in equal columns, so each takes its own width
+   and the active one is filled instead of the sliding thumb. */
+@media (max-width: 559px) {
+  .segmented--many {
+    grid-template-columns: repeat(var(--seg-count), auto);
+  }
+  .segmented--many .segmented__thumb {
+    display: none;
+  }
+  .segmented--many .segmented__item {
+    padding: 0 6px;
+  }
+  .segmented--many .segmented__item--active {
+    background: var(--surface-3);
+  }
+}
 
 /* ----- Range bar ----- */
 .range-bar {

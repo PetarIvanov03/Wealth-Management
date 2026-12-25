@@ -14,3 +14,24 @@ describe('generateDemoSnapshots', () => {
     for (const s of snaps) expect(Number.isFinite(s.payload.netWorth)).toBe(true);
   });
 });
+
+describe('loadDemo(today)', () => {
+  it('moves the dates by whole months, so the demo always ends in the current month', async () => {
+    const plain = (await (await loadDemo()).entries.list()).map((e) => e.entryDate);
+    expect((await (await loadDemo('2026-12-25')).entries.list()).map((e) => e.entryDate)).toEqual(plain);
+
+    const moved = (await (await loadDemo('2028-02-01')).entries.list()).map((e) => e.entryDate);
+    expect(moved).toHaveLength(plain.length);
+    expect([...moved].sort().at(-1)).toBe('2028-02-01');
+    expect([...moved].sort()[0]).toBe('2027-03-01');
+    expect(moved.map((d) => d.slice(8))).toEqual(plain.map((d) => d.slice(8)));
+  });
+
+  it('always has a year of history', async () => {
+    const ds = await loadDemo('2027-01-03');
+    await generateDemoSnapshots(ds, '2027-01-03');
+    const months = (await ds.snapshots.list()).map((s) => s.snapshotMonth);
+    expect(months[0]).toBe('2026-02-01');
+    expect(months.at(-1)).toBe('2027-01-01');
+  });
+});

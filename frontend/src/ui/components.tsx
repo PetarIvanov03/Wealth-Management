@@ -379,7 +379,7 @@ export function SegmentedControl<T extends string>({
   };
   return (
     <div
-      className={cx('segmented', size === 'sm' && 'segmented--sm')}
+      className={cx('segmented', size === 'sm' && 'segmented--sm', options.length > 3 && 'segmented--many')}
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKey}

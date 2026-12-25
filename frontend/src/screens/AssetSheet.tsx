@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { usePortfolio } from '../app/PortfolioContext';
 import { useDataSource } from '../data/DataSourceContext';
@@ -28,16 +28,19 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
 
+  // Only when the sheet opens: typeOf changes when prices arrive, and that must not clear what is typed.
+  const typeOfRef = useRef(typeOf);
+  typeOfRef.current = typeOf;
   useEffect(() => {
     if (!open) return;
-    const t = asset ? typeOf(asset) : null;
+    const t = asset ? typeOfRef.current(asset) : null;
     setType(t);
     setValues(asset ? Object.fromEntries(Object.entries(asset.payload).map(([k, v]) => [k, v == null ? '' : String(v)])) : {});
     setAccountId(asset?.accountId ?? '');
     setInstrumentId(asset?.instrumentId ?? '');
     setIns({ currency: 'EUR' });
     setErrors({});
-  }, [open, asset, typeOf]);
+  }, [open, asset]);
 
   let rules: AssetTypeRules | null = null;
   try {
