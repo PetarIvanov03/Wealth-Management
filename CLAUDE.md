@@ -110,6 +110,8 @@ Planning documents are kept outside this repo. If they are available in the sess
 ## CI/CD and keep-alive
 
 - GitHub Actions: tests (valuation methods, rules validation, encryption module) on every branch. Merge to `main` → build + deploy to GitHub Pages and `supabase db push` to production.
+- The number of a version (`2026.12.1`) is given by `.github/version.mjs` after a merge into `main`, with a tag and a release.
+  Nobody types it, and that file is a copy, the same in all the apps: it is not changed here.
 - Weekly scheduled action calls `rpc/keepalive` with the anon key so the free project never pauses.
 
 ## Formats (UI is English only)
@@ -123,7 +125,7 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 | `main` | — | — | Production: deployed to GitHub Pages, migrations pushed to production. Only release and hotfix merges. |
 | `develop` | `main` | — | Integration; the base for PRs. |
 | `feature/<name>` | `develop` | `develop` | One feature, fix or docs change per branch. |
-| `release/<version>` | `develop` | `main` and `develop` | Stabilisation before a release; tag `v<version>` on `main`. |
+| `release/<version>` | `develop` | `main` and `develop` | Stabilisation before a release, when one is needed. |
 | `hotfix/<name>` | `main` | `main` and `develop` | Urgent fix to production. |
 | `experiment/<name>` | `develop` | never | Trying uncertain ideas; no PR. |
 
