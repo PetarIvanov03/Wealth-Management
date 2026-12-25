@@ -1,7 +1,7 @@
 name: Deploy
 
 # Production: on every push to main (release and hotfix merges only).
-# 1) migrations + Edge Functions to the Supabase project, 2) the app to GitHub Pages.
+# 1) migrations + Edge Functions to the Supabase project, 2) the app to GitHub Pages, 3) a number for the release.
 #
 # Needs (repository settings):
 #   secrets  SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD
@@ -60,6 +60,8 @@ jobs:
   build:
     needs: supabase
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     defaults:
       run:
         working-directory: frontend
@@ -75,8 +77,15 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Check configuration
         run: test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY"
+      - id: version
+        if: github.ref == 'refs/heads/main'
+        run: node ../.github/version.mjs next
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npm ci
       - run: npm run build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist
@@ -93,3 +102,20 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Last, so that a number always means something that is live. The script is a copy, the same in all the apps.
+  version:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, pages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node .github/version.mjs release "$VERSION"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}

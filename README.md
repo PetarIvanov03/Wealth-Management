@@ -194,6 +194,7 @@ npm run screenshots          # the pictures above, from the demo
 
 - **Git flow:** `feature/*` → `develop` → `release/*` → `main`, plus `hotfix/*` from `main`.
 - **CI/CD:** every branch runs the tests; a merge to `main` builds and deploys to GitHub Pages and applies the migrations to production.
+- **Versions:** each release gets a number by itself, `2026.12.1`, with a page under [Releases](https://github.com/PetarIvanov03/Wealth-Management/releases).
 - **Migrations:** schema changes are files in `supabase/migrations/`, checked with `supabase db reset` before merging to `develop`.
 
 ## 📚 Documentation

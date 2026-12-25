@@ -43,8 +43,8 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     plugins: [react(), cspPlugin(env.VITE_SUPABASE_URL)],
-    // When this build was made (UTC), for reports about a problem.
-    define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
+    // The number of the release, from .github/version.mjs. Everywhere else it is "dev".
+    define: { __VERSION__: JSON.stringify(process.env.VERSION || 'dev') },
     server: {
       // sample-data/demo.json lives one level up, at the repo root.
       fs: { allow: ['..'] },
