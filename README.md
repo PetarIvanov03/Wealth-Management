@@ -1,11 +1,17 @@
 <div align="center">
 
+<img src="frontend/public/favicon.svg" width="88" alt="" />
+
 # Wealth Management
 
 **A private net worth tracker for a few people, encrypted in the browser.**<br />
 ETFs, gold, cash, savings, a car, loans: all in one place. The database only ever sees ciphertext.
 
-![Release: v0.1.0](https://img.shields.io/badge/release-v0.1.0-62d08c?style=for-the-badge)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-2456d6?style=for-the-badge)](https://petarivanov03.github.io/Wealth-Management/#/demo)
+&nbsp;
+[![Release](https://img.shields.io/github/v/release/PetarIvanov03/Wealth-Management?style=for-the-badge&color=62d08c)](https://github.com/PetarIvanov03/Wealth-Management/releases)
+&nbsp;
+[![Deploy](https://github.com/PetarIvanov03/Wealth-Management/actions/workflows/deploy.yml/badge.svg)](https://github.com/PetarIvanov03/Wealth-Management/actions/workflows/deploy.yml)
 
 React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbsp;·&nbsp; GitHub Pages
 
@@ -14,7 +20,33 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 <br />
 
 > [!NOTE]
-> **v0.1.0 is live.** Try the demo (made-up data, no login): **https://petarivanov03.github.io/Wealth-Management/#/demo**. The real app on the same site needs an account created by the admin. Screenshots come only from the demo.
+> **Try the demo** (made-up data, no login): **https://petarivanov03.github.io/Wealth-Management/#/demo**. The real app on the same site needs an account created by the admin.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png" />
+    <img src="docs/screenshots/overview-light.png" width="250" alt="Overview: net worth, its parts, and what was invested against what it is worth now" />
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/assets-dark.png" />
+    <img src="docs/screenshots/assets-light.png" width="250" alt="Assets: every holding with its value, its price source and its result" />
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/history-dark.png" />
+    <img src="docs/screenshots/history-light.png" width="250" alt="History: net worth over a year from the monthly snapshots" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png" />
+    <img src="docs/screenshots/desktop-light.png" width="780" alt="The overview on a wide screen: menu on the left, allocation and groups below the totals" />
+  </picture>
+</p>
+
+<p align="center"><sub>Pictures from the demo: made-up holdings and amounts.</sub></p>
 
 ## ✨ Highlights
 
@@ -144,6 +176,7 @@ npm run dev                  # http://localhost:5173  (demo: http://localhost:51
 npm test                     # unit tests (also run in CI)
 npm run test:local           # integration tests against the local Docker stack
 npm run build                # typecheck + production build (adds the CSP meta tag)
+npm run screenshots          # the pictures above, from the demo
 ```
 
 </details>
@@ -182,9 +215,9 @@ supabase/
   seed.sql             local test users (Docker only)
   functions/           Edge Functions: get-quotes (prices), admin (users, backup); .env.example
 sample-data/           demo.json: made-up data in the import format
-docs/                  logo and screenshots (made-up data only)
+docs/screenshots/      pictures of the demo
 frontend/              the app: Vite + React + TypeScript (src/data, domain, crypto, screens, ui)
-.github/workflows/     test (every branch), deploy (main), keep-alive (weekly)
+.github/               template for pull requests; test (every branch), deploy (main), keep-alive (weekly)
 ```
 
 ## 🗺️ Roadmap
@@ -193,6 +226,12 @@ frontend/              the app: Vite + React + TypeScript (src/data, domain, cry
 2. Editing in the app for what only the import can set today: groups (members and target weights), instruments, and deleting an asset.
 3. Clear the remaining Supabase advisor notes for `keepalive()` (make it `security invoker`, execute for `anon` only).
 4. Later, if needed: EODHD paid plan for guaranteed near-live prices.
+
+## ⚠️ Known limits
+
+1. Totals are in EUR only. Instruments quoted in GBP are converted.
+2. Without the passphrase and the recovery code the data cannot be read again. Nobody can reset them, not even the admin.
+3. A month in which the app was never opened has no snapshot; the chart bridges it with a dashed line.
 
 <br />
 
