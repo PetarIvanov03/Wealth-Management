@@ -24,7 +24,7 @@ export function History() {
         <h1 className="page-title">History</h1>
         <Card>
           <EmptyState icon={ChartLine} title="No snapshots yet">
-            A snapshot of your net worth is saved on the first unlock of every month.
+            A snapshot of your net worth is saved on the first unlock of every month when all prices are there.
           </EmptyState>
         </Card>
       </div>

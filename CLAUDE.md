@@ -84,7 +84,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 - Passphrase: min 12 chars, strength indicator, "I saved it" checkbox. Wrong passphrase → "Wrong passphrase".
 - DEK only in memory as a non-extractable `CryptoKey`, never in storage. **Lock** on every open/reload, after **5 min** of inactivity (a background tab counts), and on "Lock". The login session persists. An open form's draft is discarded on lock.
 - **Backup / export** (always produced in the user's browser): encrypted backup (rows as stored, restorable) and plain export in the Import format.
-- All totals are computed in the browser. The monthly snapshot is created on the first unlock of a month; missing months stay empty; snapshots never change.
+- All totals are computed in the browser. The monthly snapshot is created on the first unlock of a month when the account has assets and no price is missing (`isCompleteForSnapshot`); missing months stay empty; snapshots never change.
 - XSS is the main threat: strict CSP (meta tag), no third-party scripts, fonts or CDNs at runtime, minimal dependencies, never render user text as HTML.
 
 ## Seed / Import
