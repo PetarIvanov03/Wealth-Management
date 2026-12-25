@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDataSource } from '../data/DataSourceContext';
 import type { Account, Asset, AssetType, Entry, FxRate, Group, GroupMember, Id, Instrument, Quote, Snapshot } from '../data/types';
-import { computePortfolio, toSnapshotPayload, type Portfolio } from '../domain/portfolio';
+import { computePortfolio, isCompleteForSnapshot, toSnapshotPayload, type Portfolio } from '../domain/portfolio';
 import type { AssetTypeRules } from '../domain/rules';
 import type { MarketData } from '../domain/valuation';
 import { formatDate } from '../ui/format';
@@ -142,12 +142,18 @@ export function PortfolioProvider({ children, today, autoSnapshot = false, onSna
     [data, asOf],
   );
 
-  const snapshotTried = useRef(false);
+  // Missing prices are waited for, also within this opening. An account that opens empty is left for the next one: its
+  // owner is about to add the first assets, and a snapshot after the first of them would be wrong for the whole month.
+  const snapshotDone = useRef(false);
   useEffect(() => {
-    if (!autoSnapshot || snapshotTried.current || !data || !portfolio || status !== 'ready') return;
-    snapshotTried.current = true;
+    if (!autoSnapshot || snapshotDone.current || !data || !portfolio || status !== 'ready') return;
     const month = `${asOf.slice(0, 7)}-01`;
-    if (data.snapshots.some((s) => s.snapshotMonth === month)) return;
+    if (data.assets.length === 0 || data.snapshots.some((s) => s.snapshotMonth === month)) {
+      snapshotDone.current = true;
+      return;
+    }
+    if (!isCompleteForSnapshot(portfolio)) return;
+    snapshotDone.current = true;
     ds.snapshots
       .create({ snapshotMonth: month, payload: toSnapshotPayload(portfolio) })
       .then((created) => alive.current && setData((d) => (d ? { ...d, snapshots: [...d.snapshots, created] } : d)))

@@ -167,6 +167,14 @@ export function computePortfolio(input: PortfolioInput): Portfolio {
   };
 }
 
+/**
+ * A snapshot can never be corrected, so it is taken only from a complete picture: there are assets, every type can be
+ * read and nothing waits for a price.
+ */
+export function isCompleteForSnapshot(p: Portfolio): boolean {
+  return p.assets.size > 0 && p.missingPrices.length === 0 && p.invalidTypes.length === 0;
+}
+
 /** The monthly snapshot (final totals only; encrypted at rest; never changed afterwards). */
 export function toSnapshotPayload(p: Portfolio): SnapshotPayload {
   const byAsset: Record<Id, number> = {};

@@ -126,6 +126,7 @@ function PriceStatus() {
   const stale = quotes.filter((q) => q.stale).length;
   const manual = quotes.filter((q) => q.manual).length;
   const missing = portfolio!.missingPrices.length;
+  const snapshotWaits = missing > 0 && !surface.demo && !data!.snapshots.some((s) => s.snapshotMonth === `${portfolio!.asOf.slice(0, 7)}-01`);
   const sources = [...new Set(quotes.map((q) => sourceName(q.source)))];
   const staleSymbols = new Set(quotes.filter((q) => q.stale).map((q) => q.apiSymbol));
   const firstProblem = data!.assets.find(
@@ -155,6 +156,7 @@ function PriceStatus() {
       {(stale > 0 || missing > 0) && (
         <p className="price-status__warn">
           {missing > 0 ? `${missing === 1 ? '1 price is' : `${missing} prices are`} missing.` : `${stale === 1 ? '1 price is' : `${stale} prices are`} stale.`}{' '}
+          {snapshotWaits && `This month's snapshot waits for ${missing === 1 ? 'it' : 'them'}. `}
           {firstProblem && <Link to={`${surface.base}/assets/${firstProblem.id}`}>Show</Link>}
         </p>
       )}
