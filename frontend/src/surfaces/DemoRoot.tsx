@@ -18,6 +18,7 @@ import { AppShell } from '../ui/AppShell';
 import { CountUpProvider } from '../ui/AnimatedNumber';
 import { Callout, Card, Skeleton } from '../ui/components';
 import { formatDate } from '../ui/format';
+import { ReportLink } from '../ui/ReportLink';
 import { ThemeSelect } from '../ui/ThemeSelect';
 
 // Component gallery for development only; not part of production builds.
@@ -123,6 +124,7 @@ function DemoSettings() {
       <Card title="About">
         <p>Wealth Management demo. Every name, ticker and amount is made up, and prices are fixed demo values.</p>
         <p className="muted">Changes you make here live only in this tab and are lost on reload. The demo has no login, backup or import.</p>
+        <ReportLink />
       </Card>
     </div>
   );

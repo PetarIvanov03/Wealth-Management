@@ -13,6 +13,7 @@ import { CURRENCIES, parseNumber } from '../domain/forms';
 import { Button, Callout, Card, Input, Select } from '../ui/components';
 import { formatDateLong, formatMoney } from '../ui/format';
 import { ConfirmDialog, Overlay } from '../ui/Overlay';
+import { ReportLink } from '../ui/ReportLink';
 import { ThemeSelect } from '../ui/ThemeSelect';
 import { useToast } from '../ui/Toast';
 import { ChangePasswordForm, CopyBlock, StrengthMeter } from './access/AccessScreens';
@@ -80,6 +81,7 @@ export function Settings() {
           <p className="muted">
             Signed in as <strong>{info?.username}</strong> ({info?.role}). <Link to="/demo">Open the demo</Link>
           </p>
+          <ReportLink />
         </Card>
       </section>
     </div>
