@@ -116,7 +116,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 
 Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.56`; money `€1,234.56` / `£1,234.56`; percentages 2 decimals. Display precision: money 2, shares up to 6, grams 4, FX 6; stored values keep full precision. Typed numbers (`parseNumber`): one comma or one dot is the decimal sign (`0,125` = `0.125`); thousands only with spaces, with both signs or with two commas.
 
-## Branching (Gitflow)
+## Branches
 
 | Branch | From | Merges into | Purpose |
 | :-- | :-- | :-- | :-- |
@@ -128,14 +128,10 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 | `experiment/<name>` | `develop` | never | Trying uncertain ideas; no PR. |
 
 - Never commit directly to `main` or `develop`; work on a `feature/*` (or `hotfix/*`, `experiment/*`) branch.
-- Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable. A merge into `main` deploys and migrates production.
-
-## Commits, pushes and pull requests
-
 - **Commit and push only your own `feature/*`, `hotfix/*` and `experiment/*` branches, and only after the user approves the changes.** Report what you committed and pushed.
-- **Open PRs only into `develop`, and only after the user has tested the work.** Never merge your own PRs; the user reviews and merges them.
+- **Open PRs only into `develop`, and only after the user has tested the work.** Never merge your own PRs; the user reviews and merges them. `develop` gets changes only through PRs.
 - **`main` is the user's only:** never push to `main`, never open a PR into `main`, never merge into it. Release and hotfix merges into `main` are done by the user.
-- `develop` gets changes only through PRs.
+- Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable. A merge into `main` deploys and migrates production.
 - Never force-push and never use `--no-verify`. Enforced by `.claude/settings.json` (deny rules) and a local `pre-push` hook.
 
 ## Ask first (always)
@@ -145,6 +141,24 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 3. **When unsure**, ask one short question with your recommendation first.
 
 Before editing, check `git status`: leave the user's own uncommitted work alone.
+
+## Checks
+
+```sh
+cd frontend && npm ci && npm run typecheck && npm test && npm run build
+npm run test:local     # against the local Docker stack
+```
+
+GitHub runs the tests on every branch (`.github/workflows/test.yml`).
+
+## Documentation
+
+| File | For | Keep in sync when |
+| :-- | :-- | :-- |
+| `README.md` | everyone, English | a feature, a limit, a setting or a setup step changes |
+| `CLAUDE.md` | Claude Code, English | architecture or rules change |
+
+The README has the same look in all the user's apps: centred header (icon, name, one bold line, badges), a note with the link to try it, pictures, then ✨ 🧱 🚀 🔁 📚 📁 🗺️ ⚠️ in this order; long text goes into `<details>`. Pictures come only from the demo, up to 200 KB each: `npm run screenshots` (`scripts/screenshots.mjs` says how), after a visible change.
 
 ## Working with the user
 
