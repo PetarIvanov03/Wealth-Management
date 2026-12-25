@@ -114,7 +114,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 
 ## Formats (UI is English only)
 
-Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.56`; money `€1,234.56` / `£1,234.56`; percentages 2 decimals. Display precision: money 2, shares up to 6, grams 4, FX 6; stored values keep full precision.
+Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.56`; money `€1,234.56` / `£1,234.56`; percentages 2 decimals. Display precision: money 2, shares up to 6, grams 4, FX 6; stored values keep full precision. Typed numbers (`parseNumber`): one comma or one dot is the decimal sign (`0,125` = `0.125`); thousands only with spaces, with both signs or with two commas.
 
 ## Branching (Gitflow)
 

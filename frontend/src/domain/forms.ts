@@ -72,13 +72,17 @@ export function entryFieldMeta(entryType: EntryType, field: string, rules?: Asse
   return base;
 }
 
-/** Accepts `1234.56`, `1,234.56` and `1234,56`. Empty → null. */
+/**
+ * One comma or one dot is always the decimal sign: `0,125` is the same as `0.125`. Thousands are read only where they
+ * cannot be mistaken: with spaces, with both signs (`1,234.56`, `1.234,56`) or with two commas. Empty → null.
+ */
 export function parseNumber(text: string): number | null {
   const t = text.trim().replace(/\s/g, '');
   if (t === '') return null;
   let normalised = t;
-  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) normalised = t.replace(/,/g, '');
-  else if (/^-?\d+,\d+$/.test(t)) normalised = t.replace(',', '.');
+  if (/^-?\d{1,3}(,\d{3})+\.\d+$/.test(t) || /^-?\d{1,3}(,\d{3}){2,}$/.test(t)) normalised = t.replace(/,/g, '');
+  else if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t)) normalised = t.replace(/\./g, '').replace(',', '.');
+  else if (!t.includes('.')) normalised = t.replace(',', '.');
   if (!/^-?(\d+\.?\d*|\.\d+)$/.test(normalised)) return NaN;
   return Number(normalised);
 }
