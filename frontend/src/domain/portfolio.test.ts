@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadDemo } from '../data/demo/loadDemo';
 import { DEMO_FX, DEMO_PRICES } from '../data/demo/demoPrices';
 import type { AssetType } from '../data/types';
-import { computePortfolio, marketFrom, toSnapshotPayload } from './portfolio';
+import { computePortfolio, isCompleteForSnapshot, marketFrom, toSnapshotPayload } from './portfolio';
 
 const market = marketFrom(DEMO_PRICES, { GBP: DEMO_FX['GBP/EUR']! });
 const daily = (pct: number) => 1 + pct / 100 / 365;
@@ -107,6 +107,18 @@ describe('computePortfolio on the demo data (2026-12-20)', () => {
     expect(s.liabilities).toBe(1500);
     expect(s.byAsset[byName('Demo loan')]).toBe(-1500);
     expect(s.byCategory.other).toBe(8900);
+  });
+
+  it('a snapshot needs assets, every price and readable types', async () => {
+    const { p, assets, assetTypes, entries, instruments } = await demoPortfolio();
+    const input = { assets, assetTypes, entries, instruments, asOf: '2026-12-20' };
+    const market = marketFrom(DEMO_PRICES, { GBP: 1.1712 });
+    expect(isCompleteForSnapshot(p)).toBe(true);
+    expect(isCompleteForSnapshot(computePortfolio({ ...input, assets: [], entries: [], market }))).toBe(false);
+    expect(isCompleteForSnapshot(computePortfolio({ ...input, market: marketFrom({ ...DEMO_PRICES, XAU: undefined as never }, { GBP: 1.1712 }) }))).toBe(false);
+    expect(isCompleteForSnapshot(computePortfolio({ ...input, market: marketFrom(DEMO_PRICES, {}) }))).toBe(false);
+    const broken: AssetType[] = assetTypes.map((t) => (t.code === 'vehicle' ? { ...t, rules: { valuation: 'nope' } } : t));
+    expect(isCompleteForSnapshot(computePortfolio({ ...input, assetTypes: broken, market }))).toBe(false);
   });
 
   it('values the past: before any buy everything is 0', async () => {

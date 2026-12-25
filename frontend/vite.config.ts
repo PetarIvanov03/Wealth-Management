@@ -43,6 +43,8 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     plugins: [react(), cspPlugin(env.VITE_SUPABASE_URL)],
+    // When this build was made (UTC), for reports about a problem.
+    define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
     server: {
       // sample-data/demo.json lives one level up, at the repo root.
       fs: { allow: ['..'] },
