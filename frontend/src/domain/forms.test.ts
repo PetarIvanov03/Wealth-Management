@@ -20,6 +20,27 @@ describe('parseNumber', () => {
     expect(parseNumber('12abc')).toBeNaN();
     expect(parseNumber('1.2.3')).toBeNaN();
   });
+
+  it('reads one comma as the decimal sign, whatever follows it', () => {
+    expect(parseNumber('0,125')).toBe(0.125);
+    expect(parseNumber('1,234')).toBe(1.234);
+    expect(parseNumber('12,500')).toBe(12.5);
+    expect(parseNumber('-0,250')).toBe(-0.25);
+    expect(parseNumber(',5')).toBe(0.5);
+  });
+
+  it('reads thousands only where they cannot be mistaken', () => {
+    expect(parseNumber('1,234,567')).toBe(1234567);
+    expect(parseNumber('1,234,567.8')).toBe(1234567.8);
+    expect(parseNumber('1.234,56')).toBe(1234.56);
+    expect(parseNumber('1.234.567,89')).toBe(1234567.89);
+    expect(parseNumber('12 500')).toBe(12500);
+    expect(parseNumber('12\u00a0500,75')).toBe(12500.75);
+  });
+
+  it('refuses what is not a number', () => {
+    for (const text of ['1,2,3', '12,34.56', '1.23,4.5', '1,234.5,6', ',', '-', '1,,5']) expect(parseNumber(text)).toBeNaN();
+  });
 });
 
 describe('isIsoDate', () => {
@@ -102,6 +123,10 @@ describe('suggestTotalEur', () => {
     // sell: 1.5 × 122.80 − 1 = 183.20
     expect(suggestTotalEur('sell', { quantity: '1.5', unitPrice: '122.80', priceCurrency: 'EUR', feesEur: '1' })).toBeCloseTo(183.2, 9);
     expect(suggestTotalEur('buy', { quantity: '', unitPrice: '1', priceCurrency: 'EUR' })).toBeNull();
+  });
+
+  it('a part of a share typed with a comma', () => {
+    expect(suggestTotalEur('buy', { quantity: '0,125', unitPrice: '100,50', priceCurrency: 'EUR' })).toBeCloseTo(12.5625, 9);
   });
 });
 
