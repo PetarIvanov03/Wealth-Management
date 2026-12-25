@@ -853,3 +853,10 @@ textarea.textarea {
   display: grid;
   gap: var(--sp-4);
 }
+
+/* A link that stands alone, so it gets the height of a button. */
+.report-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
