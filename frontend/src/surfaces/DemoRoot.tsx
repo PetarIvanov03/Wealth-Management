@@ -31,8 +31,9 @@ export function DemoRoot() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const d = await loadDemo();
-      await generateDemoSnapshots(d, formatDate(new Date()));
+      const today = formatDate(new Date());
+      const d = await loadDemo(today);
+      await generateDemoSnapshots(d, today);
       return d;
     })().then(
       (d) => !cancelled && setDs(d),

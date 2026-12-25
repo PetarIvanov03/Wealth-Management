@@ -116,6 +116,19 @@ function niceTicks(min: number, max: number, count = 4): number[] {
   return ticks;
 }
 
+/** Width of one month label ("Dec '26") with some air. */
+const AXIS_LABEL_W = 50;
+
+/** Which labels fit under the chart: evenly spaced, counted back from the last one, which is always shown. */
+export function axisLabelIndexes(n: number, plotW: number): number[] {
+  if (n <= 1) return n === 1 ? [0] : [];
+  const fit = Math.max(1, Math.floor(plotW / AXIS_LABEL_W));
+  const step = Math.max(1, Math.ceil((n - 1) / fit));
+  const out: number[] = [];
+  for (let i = n - 1; i >= 0; i -= step) out.unshift(i);
+  return out;
+}
+
 /**
  * Line chart with gaps (null values break the line, joined by a dashed connector),
  * optional stacked areas, a hover/tap crosshair with a tooltip, and a draw-in animation.
@@ -195,6 +208,16 @@ export function LineChart({
     setHover(Math.min(n - 1, Math.max(0, i)));
   };
 
+  // A tap keeps the value on screen until the next tap outside the chart; a mouse shows it while it is over the chart.
+  useEffect(() => {
+    if (hover == null) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setHover(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [hover, ref]);
+
   const hoverTotal = (i: number) => (stacked ? layers.at(-1)?.upper[i] : layers[0]?.upper[i]) ?? null;
   const prevIndex = (i: number) => {
     for (let k = i - 1; k >= 0; k--) if (hoverTotal(k) != null) return k;
@@ -204,7 +227,7 @@ export function LineChart({
   return (
     <div ref={ref} className={`line-chart${compact ? ' line-chart--compact' : ''}`}>
       {width > 0 && (
-        <svg width={width} height={height} role="img" aria-label={ariaLabel} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+        <svg width={width} height={height} role="img" aria-label={ariaLabel} onPointerDown={onMove} onPointerMove={onMove} onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}>
           {!compact &&
             ticks.map((t) => (
               <g key={t}>
@@ -215,13 +238,11 @@ export function LineChart({
               </g>
             ))}
           {!compact &&
-            labels.map((l, i) =>
-              n <= 8 || i % Math.ceil(n / 8) === 0 || i === n - 1 ? (
-                <text key={l} className="line-chart__axis" x={x(i)} y={height - 8} textAnchor="middle">
-                  {formatLabel(l)}
-                </text>
-              ) : null,
-            )}
+            axisLabelIndexes(n, plotW).map((i) => (
+              <text key={labels[i]} className="line-chart__axis" x={x(i)} y={height - 8} textAnchor="middle">
+                {formatLabel(labels[i]!)}
+              </text>
+            ))}
           {layers.map((l) => {
             const segs = segmentsOf(l.upper);
             return (
