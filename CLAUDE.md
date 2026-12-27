@@ -130,11 +130,12 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 | `experiment/<name>` | `develop` | never | Trying uncertain ideas; no PR. |
 
 - Never commit directly to `main` or `develop`; work on a `feature/*` (or `hotfix/*`, `experiment/*`) branch.
-- **Commit and push only your own `feature/*`, `hotfix/*` and `experiment/*` branches, and only after the user approves the changes.** Report what you committed and pushed.
-- **Open PRs only into `develop`, and only after the user has tested the work.** Never merge your own PRs; the user reviews and merges them. `develop` gets changes only through PRs.
+- **On your own `feature/*` branch commit and push without asking, once the checks pass.** On a `hotfix/*` or `experiment/*` branch ask first. Report what you committed and pushed.
+- **Open PRs only into `develop`, and only after the user has said yes.** Before asking, show what changed and what was and was not checked. Never merge your own PRs; the user reviews and merges them. `develop` gets changes only through PRs.
 - **`main` is the user's only:** never push to `main`, never open a PR into `main`, never merge into it. Release and hotfix merges into `main` are done by the user.
 - Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable. A merge into `main` deploys and migrates production.
 - Never force-push and never use `--no-verify`. Enforced by `.claude/settings.json` (deny rules) and a local `pre-push` hook.
+- `.claude/hooks/guard.mjs` asks or refuses before a risky git command; it is a shared copy, not changed here.
 
 ## Ask first (always)
 
