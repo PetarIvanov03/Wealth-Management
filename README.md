@@ -19,6 +19,9 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 
 <br />
 
+> [!IMPORTANT]
+> **Beta.** Still being built: screens and calculations can change. Keep your own record of anything important.
+
 > [!NOTE]
 > **Try the demo** (made-up data, no login): **https://petarivanov03.github.io/Wealth-Management/#/demo**. The real app on the same site needs an account created by the admin.
 
@@ -203,6 +206,7 @@ npm run screenshots          # the pictures above, from the demo
 | :-- | :-- | :-- |
 | [README.md](README.md) | everyone | This page |
 | [CLAUDE.md](CLAUDE.md) | AI-assisted development | Architecture, rules and conventions in detail |
+| [SECURITY.md](SECURITY.md) | everyone | How to report a weakness |
 | [supabase/migrations/](supabase/migrations/) | setup | Tables, Row Level Security, audit log, keep-alive |
 | [supabase/seed.sql](supabase/seed.sql) | local development | Local test users |
 | [sample-data/demo.json](sample-data/demo.json) | demo, local testing | Made-up data in the import format |
@@ -230,9 +234,12 @@ frontend/              the app: Vite + React + TypeScript (src/data, domain, cry
 
 ## ⚠️ Known limits
 
-1. Totals are in EUR only. Instruments quoted in GBP are converted.
-2. Without the passphrase and the recovery code the data cannot be read again. Nobody can reset them, not even the admin.
-3. A month in which the app was never opened has no snapshot; the chart bridges it with a dashed line.
+1. It is a beta. Check the numbers before you decide anything by them.
+2. Totals are in EUR only. Instruments quoted in GBP are converted.
+3. Without the passphrase and the recovery code the data cannot be read again. Nobody can reset them, not even the admin.
+4. A month in which the app was never opened has no snapshot; the chart bridges it with a dashed line.
+
+The font is [Inter](https://github.com/rsms/inter), under the [Open Font License](frontend/public/licenses/inter.txt).
 
 <br />
 
