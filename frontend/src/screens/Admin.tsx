@@ -34,20 +34,21 @@ export function Admin() {
   const [tab, setTab] = useState<Tab>('users');
   return (
     <div className="page admin">
-      <header className="page-head">
-        <h1 className="page-title">Admin</h1>
-        <SegmentedControl
-          label="Admin section"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'users', label: 'Users' },
-            { value: 'audit', label: 'Audit log' },
-            { value: 'backup', label: 'Backup' },
-          ]}
-        />
-      </header>
-      <Callout tone="info">The admin manages accounts but can never read anyone&apos;s data: every payload is encrypted with the user&apos;s own key.</Callout>
+      <section className="card">
+        <div className="tabs-row">
+          <SegmentedControl
+            label="Admin section"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'users', label: 'Users' },
+              { value: 'audit', label: 'Audit log' },
+              { value: 'backup', label: 'Backup' },
+            ]}
+          />
+        </div>
+        <p className="note">The admin manages accounts but can never read anyone&apos;s data: every payload is encrypted with the user&apos;s own key.</p>
+      </section>
       {tab === 'users' && <Users />}
       {tab === 'audit' && <AuditLog />}
       {tab === 'backup' && <FullBackup />}

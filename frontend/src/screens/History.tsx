@@ -1,108 +1,139 @@
-import { ChartLine } from 'lucide-react';
 import { useState } from 'react';
 import { usePortfolio } from '../app/PortfolioContext';
-import type { Category } from '../data/types';
-import { LineChart } from '../ui/charts';
-import { Card, CATEGORY_LABELS, EmptyState, SegmentedControl, Table } from '../ui/components';
-import { formatMoney, formatMonth } from '../ui/format';
-import { useMoney } from '../ui/preferences';
-import { monthRange } from './Overview';
+import { changeSince, monthRange, netWorthHistory, type MonthPoint } from '../domain/history';
+import { Card, SegmentedControl } from '../ui/components';
+import { formatMonth } from '../ui/format';
+import { Change, Hero } from '../ui/Hero';
+import { useMoney, usePreferences } from '../ui/preferences';
+import { DESKTOP_QUERY, useMediaQuery } from '../ui/useMediaQuery';
+import { CATEGORY_NAMES, sinceMonth } from './shared';
 
 type Range = '6m' | '1y' | 'all';
-const CAT_COLORS: Record<Exclude<Category, 'liability'>, string> = { investment: 'var(--cat-investment)', cash: 'var(--cat-cash)', other: 'var(--cat-other)' };
+const KEEP: Record<Range, number> = { '6m': 6, '1y': 12, all: Infinity };
+/** From the bottom of the stack up. */
+const LAYERS = ['other', 'cash', 'investment'] as const;
 
 export function History() {
-  const { data } = usePortfolio();
-  const money = useMoney();
+  const { data, portfolio } = usePortfolio();
+  const { look } = usePreferences();
   const [range, setRange] = useState<Range>('1y');
-  const [byCategory, setByCategory] = useState(false);
-  if (!data) return null;
-  const snaps = data.snapshots;
-  if (snaps.length === 0) {
-    return (
-      <div className="page">
-        <h1 className="page-title">History</h1>
-        <Card>
-          <EmptyState icon={ChartLine} title="No snapshots yet">
-            A snapshot of your net worth is saved on the first unlock of every month when all prices are there.
-          </EmptyState>
-        </Card>
-      </div>
-    );
-  }
-  const last = snaps.at(-1)!.snapshotMonth;
-  const allMonths = monthRange(snaps[0]!.snapshotMonth, last);
-  const keep = range === '6m' ? 6 : range === '1y' ? 12 : allMonths.length;
-  const months = allMonths.slice(-keep);
-  const byMonth = new Map(snaps.map((s) => [s.snapshotMonth, s.payload]));
+  const [show, setShow] = useState<'total' | 'category'>('total');
+  if (!data || !portfolio) return null;
 
-  const series = byCategory
-    ? (Object.keys(CAT_COLORS) as (keyof typeof CAT_COLORS)[]).map((c) => ({
-        key: c,
-        label: CATEGORY_LABELS[c],
-        color: CAT_COLORS[c],
-        values: months.map((m) => byMonth.get(m)?.byCategory[c] ?? (byMonth.has(m) ? 0 : null)),
-      }))
-    : [{ key: 'nw', label: 'Net worth', color: 'var(--accent)', values: months.map((m) => byMonth.get(m)?.netWorth ?? null) }];
-
-  const tableRows = [...months].reverse().map((m, i, arr) => {
-    const p = byMonth.get(m);
-    const prevMonth = arr.slice(i + 1).find((x) => byMonth.has(x));
-    const prev = prevMonth ? byMonth.get(prevMonth) : undefined;
-    return { m, p, change: p && prev ? p.netWorth - prev.netWorth : null };
-  });
-
+  const points = netWorthHistory(data.snapshots, portfolio, KEEP[range]);
+  const change = (index: number) => {
+    const c = changeSince(points, index);
+    return c && <Change amount={c.amount}> since {sinceMonth(c.month, points[index]!.month)}</Change>;
+  };
+  const choices = (
+    <header className="card__header card__header--choices">
+      <SegmentedControl
+        label="Show"
+        value={show}
+        onChange={setShow}
+        options={[
+          { value: 'total', label: 'Net worth' },
+          { value: 'category', label: 'By category' },
+        ]}
+      />
+      <SegmentedControl
+        label="Range"
+        value={range}
+        onChange={setRange}
+        options={[
+          { value: '6m', label: '6M' },
+          { value: '1y', label: '1Y' },
+          { value: 'all', label: 'All' },
+        ]}
+      />
+    </header>
+  );
+  const full = look.layout === 'full';
   return (
     <div className="page history">
-      <header className="page-head">
-        <h1 className="page-title">History</h1>
-        <div className="row">
-          <SegmentedControl size="sm" label="Show" value={byCategory ? 'cat' : 'nw'} onChange={(v) => setByCategory(v === 'cat')} options={[{ value: 'nw', label: 'Net worth' }, { value: 'cat', label: 'By category' }]} />
-          <SegmentedControl size="sm" label="Range" value={range} onChange={setRange} options={[{ value: '6m', label: '6M' }, { value: '1y', label: '1Y' }, { value: 'all', label: 'All' }]} />
-        </div>
-      </header>
-      <Card>
-        <LineChart
-          key={`${range}-${byCategory}`}
-          height={280}
-          labels={months}
-          series={series}
-          stacked={byCategory}
-          ariaLabel={`Net worth by month, ${formatMonth(months[0]!)} to ${formatMonth(months.at(-1)!)}. The table below lists the values.`}
-          formatLabel={(m) => formatMonth(m).replace(/ \d{2}(\d{2})$/, " '$1")}
-          formatValue={(n) => formatMoney(n)}
-        />
-        {byCategory && (
+      <Hero
+        title="Net worth"
+        value={portfolio.totals.netWorth}
+        detail={change(points.length - 1)}
+        detailAt={change}
+        points={points.map((p) => ({ label: formatMonth(p.month), value: p.netWorth }))}
+        series={show === 'category' ? LAYERS.map((c) => ({ key: c, values: points.map((p) => p[c]), tone: `layer--${c}` })) : undefined}
+        chartLabel={`Net worth by month, ${formatMonth(points[0]!.month)} to ${formatMonth(points.at(-1)!.month)}. The table below lists the values.`}
+        grid
+        showLegend={show === 'category'}
+        legend={
           <div className="legend">
-            {series.map((s) => (
-              <span key={s.key}>
-                <span className="dot" style={{ background: s.color }} /> {s.label}
+            {[...LAYERS].reverse().map((c) => (
+              <span key={c}>
+                <i className={`layer--${c}`} aria-hidden="true" />
+                {CATEGORY_NAMES[c]}
               </span>
             ))}
           </div>
+        }
+        above={!full && choices}
+      >
+        {full && (
+          <>
+            {choices}
+            <Months points={points} />
+          </>
         )}
-      </Card>
-      <Card title="Snapshots">
-        <Table
-          caption="Monthly snapshots"
-          rowKey={(r) => r.m}
-          rows={tableRows}
-          columns={[
-            { key: 'm', header: 'Month', render: (r) => formatMonth(r.m) },
-            { key: 'nw', header: 'Net worth', align: 'right', render: (r) => (r.p ? money(r.p.netWorth) : <span className="muted">No snapshot</span>) },
-            { key: 'inv', header: 'Investments', align: 'right', desktopOnly: true, render: (r) => (r.p ? money(r.p.investments) : '') },
-            { key: 'cash', header: 'Cash', align: 'right', desktopOnly: true, render: (r) => (r.p ? money(r.p.cash) : '') },
-            { key: 'other', header: 'Other', align: 'right', desktopOnly: true, render: (r) => (r.p ? money(r.p.other) : '') },
-            { key: 'liab', header: 'Liabilities', align: 'right', desktopOnly: true, render: (r) => (r.p ? money(-r.p.liabilities) : '') },
-            {
-              key: 'chg',
-              header: 'Change',
-              align: 'right',
-              render: (r) => (r.change == null ? '' : <span className={r.change >= 0 ? 'positive' : 'negative'}>{money(r.change, 'EUR', { sign: true })}</span>),
-            },
-          ]}
-        />
-      </Card>
+      </Hero>
+      {!full && (
+        <Card title="Months" flush>
+          <Months points={points} />
+        </Card>
+      )}
     </div>
+  );
+}
+
+/** The snapshots as they were saved. The months on the chart, newest first. */
+function Months({ points }: { points: MonthPoint[] }) {
+  const { data } = usePortfolio();
+  const money = useMoney();
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const saved = new Map(data!.snapshots.map((s) => [s.snapshotMonth, s.payload]));
+  if (saved.size === 0) return <p className="note">A snapshot of your net worth is saved on the first unlock of every month, when all prices are there.</p>;
+  const months = monthRange(points[0]!.month, points.at(-1)!.month);
+  const before = [...saved.keys()].sort();
+  return (
+    <table className="months">
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          {desktop && ['Investments', 'Cash', 'Other', 'Liabilities'].map((h) => <th key={h} scope="col">{h}</th>)}
+          <th scope="col">Net worth</th>
+          <th scope="col">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {months.reverse().map((m) => {
+          const p = saved.get(m);
+          if (!p) {
+            return (
+              <tr key={m}>
+                <td>{formatMonth(m)}</td>
+                <td colSpan={desktop ? 6 : 2} className="muted">
+                  No snapshot
+                </td>
+              </tr>
+            );
+          }
+          const prev = saved.get(before[before.indexOf(m) - 1] ?? '');
+          const change = prev && p.netWorth - prev.netWorth;
+          return (
+            <tr key={m}>
+              <td>{formatMonth(m)}</td>
+              {desktop && [p.investments, p.cash, p.other].map((v, i) => <td key={i}>{money(v)}</td>)}
+              {desktop && <td className={p.liabilities > 0 ? 'negative' : undefined}>{money(-p.liabilities)}</td>}
+              <td className="months__total">{money(p.netWorth)}</td>
+              <td className={change == null ? undefined : change < 0 ? 'negative' : 'positive'}>{change != null && money(change, 'EUR', { sign: true })}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, Copy, Download, Eye, EyeOff, FileJson, Lock, Printer, Upload, Sparkles } from 'lucide-react';
+import { Check, Copy, Download, Eye, EyeOff, FileJson, Printer, Upload, Sparkles } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLock, useSession } from '../../app/session';
@@ -15,22 +15,29 @@ import {
 import { changeOwnPassword, MIN_LOGIN_PASSWORD_LENGTH, normalizeUsername, signIn, usernameError } from '../../data/supabase/auth';
 import { isEncryptedBackup, restoreEncryptedBackup } from '../../data/supabase/backup';
 import { createUserKeys, updateUserKeys } from '../../data/supabase/keys';
-import { Logo } from '../../ui/AppShell';
+import { Backdrop, Logo } from '../../ui/AppShell';
 import { Button, Callout, Checkbox, Input } from '../../ui/components';
 
-// Access screens (ui-design.md §4.1): centered column, max 400 px, no app shell.
+// Access screens (ui-design.md §4.1): the name on the field of colour, the form in one panel. No app shell.
 
-export function AccessLayout({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
+export function AccessLayout({ title, subtitle, busy, children }: { title?: ReactNode; subtitle?: ReactNode; busy?: boolean; children: ReactNode }) {
   return (
-    <main className="access page">
-      <div className="access__brand">
-        <Logo size={40} />
-        <span>Wealth Management</span>
-      </div>
-      <h1 className="access__title">{title}</h1>
-      {subtitle && <p className="access__subtitle">{subtitle}</p>}
-      {children}
-    </main>
+    <div className="access-page" data-value="true">
+      <Backdrop />
+      <main className="access" aria-busy={busy}>
+        <div className="access__brand">
+          <Logo size={36} />
+          <span>Wealth Management</span>
+        </div>
+        <section className="card">
+          <div className="card__body access__panel" key={typeof title === 'string' ? title : undefined}>
+            {title && <h1 className="access__title">{title}</h1>}
+            {subtitle && <p className="muted">{subtitle}</p>}
+            {children}
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }
 
@@ -50,7 +57,7 @@ function PasswordInput(props: { label: string; value: string; onChange: (v: stri
         spellCheck={false}
       />
       <button type="button" className="password-field__toggle" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide' : 'Show'}>
-        {show ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+        {show ? <EyeOff size={18} strokeWidth={1.9} /> : <Eye size={18} strokeWidth={1.9} />}
       </button>
     </div>
   );
@@ -281,7 +288,6 @@ export function Setup() {
             <button type="button" className="link-button" onClick={() => setStep('restore')}>
               Restore an encrypted backup instead
             </button>
-            {' · '}
             <button type="button" className="link-button" onClick={() => void signOut()}>
               Log out
             </button>
@@ -301,12 +307,12 @@ export function Setup() {
       {step === 'data' && (
         <div className="choice-cards">
           <button type="button" className="type-card" onClick={() => finish('/import')}>
-            <FileJson size={24} strokeWidth={1.75} aria-hidden="true" />
+            <FileJson size={24} strokeWidth={1.9} aria-hidden="true" />
             <span className="type-card__name">Import from JSON</span>
             <span className="type-card__desc">Load your accounts, assets and entries from a file in the Import format.</span>
           </button>
           <button type="button" className="type-card" onClick={() => finish('/')}>
-            <Sparkles size={24} strokeWidth={1.75} aria-hidden="true" />
+            <Sparkles size={24} strokeWidth={1.9} aria-hidden="true" />
             <span className="type-card__name">Start empty</span>
             <span className="type-card__desc">Add assets and entries by hand.</span>
           </button>
@@ -339,7 +345,7 @@ function RestoreBackup({ onBack }: { onBack: () => void }) {
     <div className="access__form">
       <p>Choose an encrypted backup file. After the restore, unlock with the passphrase that was in use when the backup was made.</p>
       <label className="btn btn--secondary file-button">
-        <Upload size={18} strokeWidth={1.75} aria-hidden="true" /> Choose backup file
+        <Upload size={18} strokeWidth={1.9} aria-hidden="true" /> Choose backup file
         <input type="file" accept="application/json,.json" onChange={(e) => void onFile(e.target.files?.[0])} />
       </label>
       {progress && <p className="muted">Restoring… {progress}</p>}
@@ -378,9 +384,6 @@ export function Unlock() {
   };
   return (
     <AccessLayout title={`Welcome back, ${info?.username ?? ''}`} subtitle="Enter your passphrase to unlock your data.">
-      <div className="access__lock" aria-hidden="true">
-        <Lock size={28} strokeWidth={1.75} />
-      </div>
       <form className="access__form" onSubmit={(e) => void submit(e)} noValidate>
         <div key={shake} className={shake ? 'shake' : undefined}>
           <PasswordInput label="Passphrase" value={pass} onChange={setPass} error={error ?? undefined} autoComplete="current-password" autoFocus />
@@ -391,7 +394,6 @@ export function Unlock() {
       </form>
       <p className="access__foot">
         <Link to="/recover">Forgot passphrase? Use recovery code</Link>
-        {' · '}
         <button type="button" className="link-button" onClick={() => void signOut()}>
           Log out
         </button>

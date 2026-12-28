@@ -1,5 +1,5 @@
-import { Download, KeyRound, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ChevronRight, Download, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { usePortfolio } from '../app/PortfolioContext';
 import { useLock, useSession } from '../app/session';
@@ -10,11 +10,11 @@ import { exportEncryptedBackup } from '../data/supabase/backup';
 import { updateUserKeys } from '../data/supabase/keys';
 import type { Account } from '../data/types';
 import { CURRENCIES, parseNumber } from '../domain/forms';
-import { Button, Callout, Card, Input, Select } from '../ui/components';
+import { Appearance } from '../ui/Appearance';
+import { Button, Callout, Card, Fold, Input, Select } from '../ui/components';
 import { formatDateLong, formatMoney } from '../ui/format';
 import { ConfirmDialog, Overlay } from '../ui/Overlay';
 import { ReportLink } from '../ui/ReportLink';
-import { ThemeSelect } from '../ui/ThemeSelect';
 import { useToast } from '../ui/Toast';
 import { ChangePasswordForm, CopyBlock, StrengthMeter } from './access/AccessScreens';
 
@@ -29,62 +29,66 @@ function downloadJson(value: unknown, filename: string) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Settings for the real app (ui-design.md §4.7). */
+/** A row that opens a dialog, or something under it. */
+function Row({ onClick, open, children }: { onClick: () => void; open?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" className="line line--link" aria-expanded={open} onClick={onClick}>
+      <span className="line__main line__name--plain">{children}</span>
+      <ChevronRight size={18} strokeWidth={1.9} aria-hidden="true" className={`chevron${open ? ' chevron--open' : ''}`} />
+    </button>
+  );
+}
+
+/** Settings for the real app (ui-design.md §4.6). */
 export function Settings() {
   const { info } = useSession();
-  const sections = [
-    ['appearance', 'Appearance'],
-    ['security', 'Security'],
-    ['backup', 'Backup & export'],
-    ['prices', 'Manual prices'],
-    ['accounts', 'Accounts'],
-    ['about', 'About'],
-  ];
   return (
     <div className="page settings">
-      <h1 className="page-title">Settings</h1>
-      <nav className="settings-index" aria-label="Settings sections">
-        {sections.map(([id, label]) => (
-          <a key={id} href={`#settings-${id}`} onClick={(e) => (e.preventDefault(), document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: 'smooth' }))}>
-            {label}
-          </a>
-        ))}
-        {info?.role === 'admin' && <Link to="/admin">Admin</Link>}
-      </nav>
-      <section id="settings-appearance">
-        <Card title="Appearance">
-          <ThemeSelect />
-        </Card>
-      </section>
-      <section id="settings-security">
-        <Security />
-      </section>
-      <section id="settings-backup">
-        <Backup />
-      </section>
-      <section id="settings-prices">
-        <ManualPrices />
-      </section>
-      <section id="settings-accounts">
-        <Accounts />
-      </section>
-      {info?.role === 'admin' && (
-        <Card title="Admin">
-          <Link to="/admin" className="row">
-            <Shield size={18} strokeWidth={1.75} aria-hidden="true" /> Users, audit log and full backup
+      <Security />
+      <DataSettings />
+      <Appearance />
+      <Card title="About" flush>
+        {info?.role === 'admin' && (
+          <Link to="/admin" className="line line--link">
+            <span className="line__main line__name--plain">Admin: users, audit log, full backup</span>
+            <ChevronRight size={18} strokeWidth={1.9} aria-hidden="true" className="chevron" />
           </Link>
-        </Card>
-      )}
-      <section id="settings-about">
-        <Card title="About">
-          <p>Wealth Management. Your data is encrypted in this browser; the server only stores ciphertext.</p>
+        )}
+        <div className="card__body">
+          <p>Your data is encrypted in this browser; the server only stores ciphertext.</p>
           <p className="muted">
             Signed in as <strong>{info?.username}</strong> ({info?.role}). <Link to="/demo">Open the demo</Link>
           </p>
           <ReportLink />
-        </Card>
-      </section>
+        </div>
+      </Card>
     </div>
+  );
+}
+
+/** Rows that open in place: backup, import, manual prices, accounts. */
+function DataSettings() {
+  const [open, setOpen] = useState<string | null>(null);
+  const part = (id: string, label: string, content: ReactNode) => (
+    <>
+      <Row open={open === id} onClick={() => setOpen(open === id ? null : id)}>
+        {label}
+      </Row>
+      <Fold open={open === id}>
+        <div className="card__body">{content}</div>
+      </Fold>
+    </>
+  );
+  return (
+    <Card title="Data" flush>
+      {part('backup', 'Backup and export', <Backup />)}
+      <Link to="/import" className="line line--link">
+        <span className="line__main line__name--plain">Import</span>
+        <ChevronRight size={18} strokeWidth={1.9} aria-hidden="true" className="chevron" />
+      </Link>
+      {part('prices', 'Manual prices', <ManualPrices />)}
+      {part('accounts', 'Accounts', <Accounts />)}
+    </Card>
   );
 }
 
@@ -150,19 +154,11 @@ function Security() {
   };
 
   return (
-    <Card title="Security">
-      <div className="settings-actions">
-        <Button icon={KeyRound} onClick={() => setOpen('passphrase')}>
-          Change passphrase
-        </Button>
-        <Button icon={KeyRound} onClick={() => setOpen('recovery')}>
-          New recovery code
-        </Button>
-        <Button icon={KeyRound} onClick={() => setOpen('login')}>
-          Change login password
-        </Button>
-      </div>
-      <p className="muted">The passphrase unlocks your data and only you know it. The login password only signs you in; the admin can reset it, but not the passphrase.</p>
+    <Card title="Security" flush>
+      <Row onClick={() => setOpen('passphrase')}>Change passphrase</Row>
+      <Row onClick={() => setOpen('recovery')}>New recovery code</Row>
+      <Row onClick={() => setOpen('login')}>Change login password</Row>
+      <p className="note">The passphrase unlocks your data and only you know it. The login password only signs you in; the admin can reset it, but not the passphrase.</p>
 
       <Overlay open={open === 'passphrase'} onClose={close} title="Change passphrase" variant="dialog">
         <form className="access__form" onSubmit={(e) => void submitPassphrase(e)} noValidate>
@@ -228,17 +224,14 @@ function Backup() {
     downloadJson(await exportPlain(ds), `wealth-management-export-${today()}.json`);
   };
   return (
-    <Card title="Backup & export">
-      <div className="settings-actions">
+    <>
+      <div className="row">
         <Button icon={Download} onClick={() => void encrypted()}>
           Encrypted backup
         </Button>
         <Button icon={Download} onClick={() => setConfirmPlain(true)}>
           Plain export
         </Button>
-        <Link to="/import" className="btn btn--secondary">
-          Import JSON
-        </Link>
       </div>
       <p className="muted">
         The encrypted backup holds your rows exactly as stored, plus your wrapped keys. It is useless without your passphrase or recovery code, and it can be restored into a new, empty account from the setup screen. The plain export is readable JSON in the Import format.
@@ -246,7 +239,7 @@ function Backup() {
       <ConfirmDialog open={confirmPlain} title="Download a readable export?" confirmLabel="Download" danger onCancel={() => setConfirmPlain(false)} onConfirm={() => void plain()}>
         <p className="muted">The file contains your names, quantities and amounts in plain text. Anyone with the file can read it. Store it safely.</p>
       </ConfirmDialog>
-    </Card>
+    </>
   );
 }
 
@@ -274,7 +267,7 @@ function ManualPrices() {
     toast.show({ message: 'Manual price saved', tone: 'success' });
   };
   return (
-    <Card title="Manual prices" action={<Button compact icon={Plus} onClick={() => setForm({ apiSymbol: '', price: '', currency: 'EUR' })}>Add</Button>}>
+    <>
       <p className="muted">Used only when no price source has a price for the symbol.</p>
       <ul className="simple-list">
         {(prices ?? []).map((m) => (
@@ -299,6 +292,9 @@ function ManualPrices() {
         ))}
         {prices?.length === 0 && <li className="muted">No manual prices.</li>}
       </ul>
+      <Button icon={Plus} onClick={() => setForm({ apiSymbol: '', price: '', currency: 'EUR' })}>
+        Add a price
+      </Button>
       <Overlay open={form != null} onClose={() => setForm(null)} title="Manual price" variant="dialog">
         {form && (
           <form className="form-grid" onSubmit={(e) => void save(e)} noValidate>
@@ -324,7 +320,7 @@ function ManualPrices() {
           </form>
         )}
       </Overlay>
-    </Card>
+    </>
   );
 }
 
@@ -349,7 +345,7 @@ function Accounts() {
     await reload();
   };
   return (
-    <Card title="Accounts" action={<Button compact icon={Plus} onClick={() => setEdit({ name: '', kind: 'broker' })}>Add</Button>}>
+    <>
       <p className="muted">Where your assets are held. Account names are stored in plain text, so use a generic name if you prefer.</p>
       <ul className="simple-list">
         {(data?.accounts ?? []).map((a) => (
@@ -362,6 +358,9 @@ function Accounts() {
           </li>
         ))}
       </ul>
+      <Button icon={Plus} onClick={() => setEdit({ name: '', kind: 'broker' })}>
+        Add an account
+      </Button>
       <Overlay open={edit != null} onClose={() => setEdit(null)} title={edit?.id ? 'Rename account' : 'New account'} variant="dialog">
         {edit && (
           <form className="form-grid" onSubmit={(e) => void save(e)} noValidate>
@@ -399,6 +398,6 @@ function Accounts() {
       >
         <p className="muted">Assets in this account keep their data and show without an account.</p>
       </ConfirmDialog>
-    </Card>
+    </>
   );
 }

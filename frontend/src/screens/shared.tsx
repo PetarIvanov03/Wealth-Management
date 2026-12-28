@@ -1,29 +1,9 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Banknote,
-  Car,
-  Coins,
-  Gem,
-  Landmark,
-  LogIn,
-  LogOut,
-  Minus,
-  Percent,
-  PiggyBank,
-  Plus,
-  Receipt,
-  Scale,
-  Split,
-  TrendingUp,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
+import { Banknote, Car, Gem, Landmark, PiggyBank, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
 import { createContext, useContext } from 'react';
-import type { Asset, Entry, EntryType, Quote } from '../data/types';
+import type { Asset, Category, Entry, Quote } from '../data/types';
 import { ENTRY_TYPE_LABELS, rateKindSuffix } from '../domain/forms';
 import type { PriceInfo } from '../ui/components';
-import { formatMoney, formatPercent, formatQuantity } from '../ui/format';
+import { formatDateLong, formatMoney, formatMonth, formatPercent, formatQuantity } from '../ui/format';
 
 // ----- Surface: where the screens live (/demo or the real app) and what they can do -----
 
@@ -43,32 +23,26 @@ export function useSurface(): Surface {
   return s;
 }
 
-// ----- Entry types -----
+/** The names of the categories where they stand for many assets. */
+export const CATEGORY_NAMES: Record<Category, string> = { investment: 'Investments', cash: 'Cash', other: 'Other', liability: 'Liabilities' };
 
-export const ENTRY_TYPE_ICONS: Record<EntryType, LucideIcon> = {
-  buy: Plus,
-  sell: Minus,
-  deposit: ArrowDownLeft,
-  withdraw: ArrowUpRight,
-  valuation: Scale,
-  rate_change: Percent,
-  dividend: Coins,
-  interest: PiggyBank,
-  fee: Receipt,
-  split: Split,
-  transfer_in: LogIn,
-  transfer_out: LogOut,
-};
+/** "May", or "Dec 2025" from another year. */
+export function sinceMonth(month: string, from: string): string {
+  const name = formatMonth(month);
+  return month.slice(0, 4) === from.slice(0, 4) ? name.slice(0, 3) : name;
+}
 
-export function EntryTypeChip({ type }: { type: EntryType }) {
-  const Icon = ENTRY_TYPE_ICONS[type];
+/** The icon of an asset on a small tile. */
+export function AssetTile({ code, liability }: { code: string | undefined; liability?: boolean }) {
+  const Icon = typeIcon(code);
   return (
-    <span className="chip">
-      <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
-      {ENTRY_TYPE_LABELS[type]}
+    <span className={`tile${liability ? ' tile--negative' : ''}`} aria-hidden="true">
+      <Icon size={19} strokeWidth={1.9} />
     </span>
   );
 }
+
+// ----- Entry types -----
 
 export const TYPE_ICONS: Record<string, LucideIcon> = {
   etf: TrendingUp,
@@ -107,9 +81,9 @@ export function entrySummary(e: Entry, money: (n: number, c?: string) => string)
 /** The confirmation text names the object: "Delete this buy of 3.2 WRLD on 2026-12-01?". */
 export function describeEntry(e: Entry, assetLabel: string): string {
   const what = ENTRY_TYPE_LABELS[e.entryType].toLowerCase();
-  if ((e.entryType === 'buy' || e.entryType === 'sell') && e.payload.quantity) return `${what} of ${formatQuantity(e.payload.quantity)} ${assetLabel} on ${e.entryDate}`;
-  if ('amountEur' in e.payload && typeof e.payload.amountEur === 'number') return `${what} of ${formatMoney(e.payload.amountEur)} on ${e.entryDate}`;
-  return `${what} on ${e.entryDate}`;
+  if ((e.entryType === 'buy' || e.entryType === 'sell') && e.payload.quantity) return `${what} of ${formatQuantity(e.payload.quantity)} ${assetLabel} on ${formatDateLong(e.entryDate)}`;
+  if ('amountEur' in e.payload && typeof e.payload.amountEur === 'number') return `${what} of ${formatMoney(e.payload.amountEur)} on ${formatDateLong(e.entryDate)}`;
+  return `${what} on ${formatDateLong(e.entryDate)}`;
 }
 
 export function priceInfo(q: Quote | undefined): PriceInfo | null {

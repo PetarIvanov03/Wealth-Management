@@ -1,26 +1,14 @@
-import {
-  ChartLine,
-  Eye,
-  EyeOff,
-  LayoutDashboard,
-  Lock,
-  LogOut,
-  Plus,
-  Settings,
-  Shield,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { ChartLine, ChevronLeft, Eye, EyeOff, LayoutDashboard, Lock, LogOut, Plus, Settings, Shield, Wallet, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
 import { Button } from './components';
 import { usePreferences } from './preferences';
+import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery';
 
 interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  end?: boolean;
 }
 
 export interface ShellUser {
@@ -29,8 +17,21 @@ export interface ShellUser {
 }
 
 /**
- * App shell (ui-design.md §3.2). Desktop: sidebar with nav, user, Lock and Log out.
- * Mobile: top bar (title, privacy, Lock), bottom tabs and a floating "+".
+ * The field of colour behind everything (ui-design.md §3). One layer is for screens that begin with a big value, the
+ * other for those that do not; they cross-fade.
+ */
+export function Backdrop() {
+  return (
+    <div className="backdrop" aria-hidden="true">
+      <span className="backdrop__value" />
+      <span className="backdrop__plain" />
+    </div>
+  );
+}
+
+/**
+ * App shell (ui-design.md §3). Desktop: side menu with "Add entry" and a title row.
+ * Mobile: top bar (title, privacy, Lock) and a tab bar with the plus in the middle.
  * `basePath` is "" for the real app and "/demo" for the demo.
  */
 export function AppShell({
@@ -51,34 +52,49 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { privacy, togglePrivacy } = usePreferences();
+  const desktop = useMediaQuery(DESKTOP_QUERY);
   const location = useLocation();
-  // A new page starts at the top.
+  const path = location.pathname.slice(basePath.length).replace(/\/+$/, '') || '/';
+  const p = (to: string) => `${basePath}${to}` || '/';
+
+  const inAssets = /^\/(assets|groups)(\/|$)/.test(path);
+  const detail = /^\/(assets|groups)\/./.test(path);
+  // On a wide screen an asset opens beside the list, so choosing one is not a new screen.
+  const screen = desktop && inAssets ? '/assets' : path;
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [location.pathname]);
-  const p = (path: string) => `${basePath}${path}` || '/';
+  }, [screen]);
 
   const items: NavItem[] = [
-    { to: p('/'), label: 'Overview', icon: LayoutDashboard, end: true },
+    { to: p('/'), label: 'Overview', icon: LayoutDashboard },
     { to: p('/assets'), label: 'Assets', icon: Wallet },
     { to: p('/history'), label: 'History', icon: ChartLine },
     { to: p('/settings'), label: 'Settings', icon: Settings },
   ];
-  const sidebarItems = user?.role === 'admin' && !demo ? [...items, { to: '/admin', label: 'Admin', icon: Shield }] : items;
+  const admin = user?.role === 'admin' && !demo;
+  const menu = admin ? [...items, { to: '/admin', label: 'Admin', icon: Shield }] : items;
+  const active = path === '/' ? 0 : inAssets ? 1 : path.startsWith('/history') ? 2 : /^\/(settings|import|admin)/.test(path) ? 3 : -1;
+  const menuActive = admin && path.startsWith('/admin') ? 4 : active;
 
-  const isActive = (item: NavItem) => {
-    const path = location.pathname.replace(/\/+$/, '') || '/';
-    const to = item.to.replace(/\/+$/, '') || '/';
-    if (item.end) return path === to;
-    return path === to || path.startsWith(`${to}/`) || (item.label === 'Assets' && path.startsWith(p('/groups')));
-  };
-  const activeIndex = items.findIndex(isActive);
-  const sidebarIndex = sidebarItems.findIndex(isActive);
-  const title = sidebarItems[sidebarIndex]?.label ?? 'Wealth Management';
+  // A new screen comes from the side you go to.
+  const place = active * 10 + (screen === path && (detail || /^\/(import|admin)/.test(path)) ? 1 : 0);
+  const last = useRef({ screen, place, from: 1 });
+  if (last.current.screen !== screen) last.current = { screen, place, from: place < last.current.place ? -1 : 1 };
+
+  const back = !desktop && detail ? { to: p('/assets'), label: 'Assets' } : path.startsWith('/import') || (!desktop && path.startsWith('/admin')) ? { to: p('/settings'), label: 'Settings' } : null;
+  const startsWithValue = path === '/' || path.startsWith('/history') || (!desktop && detail);
   const PrivacyIcon = privacy ? EyeOff : Eye;
 
+  const tab = (item: NavItem) => (
+    <Link key={item.to} to={item.to} className="tab" aria-current={items[active] === item ? 'page' : undefined}>
+      <item.icon size={21} strokeWidth={1.9} aria-hidden="true" />
+      {item.label}
+    </Link>
+  );
+
   return (
-    <div className={`shell${demo ? ' shell--demo' : ''}`}>
+    <div className={`shell${demo ? ' shell--demo' : ''}`} data-value={startsWithValue}>
+      <Backdrop />
       {demo && (
         <div className="demo-banner" role="status">
           Demo — data is made up and not saved
@@ -90,72 +106,71 @@ export function AppShell({
           <Logo />
           <span>Wealth Management</span>
         </div>
-        <nav className="sidebar__nav" style={{ '--nav-index': sidebarIndex } as React.CSSProperties}>
-          {sidebarIndex >= 0 && <span className="sidebar__indicator" aria-hidden="true" />}
-          {sidebarItems.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={() => `nav-item${isActive(item) ? ' nav-item--active' : ''}`} aria-current={isActive(item) ? 'page' : undefined}>
-              <item.icon size={20} strokeWidth={1.75} aria-hidden="true" />
+        {onAdd && (
+          <Button variant="primary" className="sidebar__add" icon={Plus} onClick={onAdd}>
+            Add entry
+          </Button>
+        )}
+        <nav className="sidebar__nav">
+          {menu.map((item, i) => (
+            <Link key={item.to} to={item.to} className="nav-item" aria-current={i === menuActive ? 'page' : undefined}>
+              <item.icon size={19} strokeWidth={1.9} aria-hidden="true" />
               {item.label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
-        <div className="sidebar__footer">
-          <Button variant="ghost" icon={PrivacyIcon} onClick={togglePrivacy} aria-pressed={privacy}>
-            {privacy ? 'Show amounts' : 'Hide amounts'}
-          </Button>
-          {onAdd && (
-            <Button variant="primary" icon={Plus} onClick={onAdd}>
-              Add entry
-            </Button>
-          )}
-          {user && (
-            <div className="sidebar__user">
-              <span className="avatar" aria-hidden="true">
-                {user.username.slice(0, 1).toUpperCase()}
+        {(user || onLogout) && (
+          <div className="sidebar__footer">
+            {user && (
+              <span className="sidebar__user">
+                {user.username}
+                {user.role === 'admin' && <small> · admin</small>}
               </span>
-              <span className="sidebar__username">{user.username}</span>
-              <span className="chip">{user.role}</span>
-            </div>
-          )}
-          {onLock && (
-            <Button variant="ghost" icon={Lock} onClick={onLock}>
-              Lock
-            </Button>
-          )}
-          {onLogout && (
-            <Button variant="ghost" icon={LogOut} onClick={onLogout}>
-              Log out
-            </Button>
-          )}
-        </div>
+            )}
+            {onLogout && (
+              <button type="button" className="nav-item" onClick={onLogout}>
+                <LogOut size={19} strokeWidth={1.9} aria-hidden="true" />
+                Log out
+              </button>
+            )}
+          </div>
+        )}
       </aside>
 
       <header className="topbar">
-        <h1 className="topbar__title">{title}</h1>
-        <div className="topbar__actions">
-          <Button variant="ghost" iconOnly icon={PrivacyIcon} aria-label={privacy ? 'Show amounts' : 'Hide amounts'} aria-pressed={privacy} onClick={togglePrivacy} />
-          {onLock && <Button variant="ghost" iconOnly icon={Lock} aria-label="Lock" onClick={onLock} />}
-        </div>
+        <h1 className="topbar__title">
+          {back ? (
+            <Link to={back.to} className="topbar__back">
+              <ChevronLeft size={22} strokeWidth={1.9} aria-hidden="true" />
+              {back.label}
+            </Link>
+          ) : (
+            (menu[menuActive]?.label ?? 'Wealth Management')
+          )}
+        </h1>
+        <button type="button" className="icon-button" aria-label={privacy ? 'Show amounts' : 'Hide amounts'} aria-pressed={privacy} onClick={togglePrivacy}>
+          <PrivacyIcon size={21} strokeWidth={1.9} aria-hidden="true" />
+        </button>
+        {onLock && (
+          <button type="button" className="icon-button" aria-label="Lock" onClick={onLock}>
+            <Lock size={21} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        )}
       </header>
 
-      <main className="content" id="main" key={location.pathname}>
+      <main className="content" id="main" key={screen} style={{ '--from': `${last.current.from * 16}px` } as React.CSSProperties}>
         {children}
       </main>
 
-      {onAdd && (
-        <button type="button" className="fab" aria-label="Add entry" onClick={onAdd}>
-          <Plus size={24} strokeWidth={2} aria-hidden="true" />
+      <nav className="tabbar" aria-label="Main">
+        {active >= 0 && <span className="tabbar__line" aria-hidden="true" style={{ '--tab-index': active > 1 ? active + 1 : active } as React.CSSProperties} />}
+        {items.slice(0, 2).map(tab)}
+        <button type="button" className="plus" aria-label="Add entry" onClick={onAdd} disabled={!onAdd}>
+          <span>
+            <Plus size={26} strokeWidth={2} aria-hidden="true" />
+          </span>
         </button>
-      )}
-
-      <nav className="tabbar" aria-label="Main" style={{ '--tab-index': activeIndex, '--tab-count': items.length } as React.CSSProperties}>
-        {activeIndex >= 0 && <span className="tabbar__indicator" aria-hidden="true" />}
-        {items.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className={() => `tab${isActive(item) ? ' tab--active' : ''}`} aria-current={isActive(item) ? 'page' : undefined}>
-            <item.icon size={22} strokeWidth={1.75} aria-hidden="true" />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
+        {items.slice(2).map(tab)}
       </nav>
     </div>
   );
@@ -164,8 +179,7 @@ export function AppShell({
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="logo">
-      <rect width="32" height="32" rx="8" fill="var(--surface-2)" />
-      <path d="M8 22V12l4 6 4-8 4 8 4-6v10" fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 22V12l4 6 4-8 4 8 4-6v10" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

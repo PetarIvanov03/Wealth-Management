@@ -131,13 +131,13 @@ export function formatTime(isoDateTime: string): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Short money for chart axes: `€48k`, `€1.2M`, `€950`. */
-export function formatMoneyShort(value: number, currency = 'EUR'): string {
+/** Short money for chart axes: `€48k`, `€1.2M`, `€950`. `decimals` keeps close gridlines apart: `€13.5k`. */
+export function formatMoneyShort(value: number, currency = 'EUR', decimals?: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? MINUS : '';
   const sym = currencySymbol(currency);
-  if (abs >= 1e6) return `${sign}${sym}${trimZeros((abs / 1e6).toFixed(1))}M`;
-  if (abs >= 1e3) return `${sign}${sym}${trimZeros((abs / 1e3).toFixed(abs >= 1e4 ? 0 : 1))}k`;
+  if (abs >= 1e6) return `${sign}${sym}${trimZeros((abs / 1e6).toFixed(decimals ?? 1))}M`;
+  if (abs >= 1e3) return `${sign}${sym}${trimZeros((abs / 1e3).toFixed(decimals ?? (abs >= 1e4 ? 0 : 1)))}k`;
   return `${sign}${sym}${Math.round(abs)}`;
 }
 

@@ -6,10 +6,10 @@ import type { Asset, AssetType } from '../data/types';
 import { ASSET_TYPE_DESCRIPTIONS } from '../domain/assetTypeDefinitions';
 import { assetFieldDefault, CURRENCIES, validateAssetFields, type FormErrors, type FormValues } from '../domain/forms';
 import { parseRules, type AssetTypeRules } from '../domain/rules';
-import { Button, Input, Select, Switch } from '../ui/components';
+import { Button, Input, SaveButton, SAVED_MS, Select, Switch, type SaveState } from '../ui/components';
 import { Overlay } from '../ui/Overlay';
 import { useToast } from '../ui/Toast';
-import { typeIcon, useSurface } from './shared';
+import { AssetTile, useSurface } from './shared';
 
 const NEW = '__new__';
 
@@ -26,13 +26,14 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
   const [instrumentId, setInstrumentId] = useState('');
   const [ins, setIns] = useState<FormValues>({ currency: 'EUR' });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<SaveState>('idle');
 
   // Only when the sheet opens: typeOf changes when prices arrive, and that must not clear what is typed.
   const typeOfRef = useRef(typeOf);
   typeOfRef.current = typeOf;
   useEffect(() => {
     if (!open) return;
+    setSaving('idle');
     const t = asset ? typeOfRef.current(asset) : null;
     setType(t);
     setValues(asset ? Object.fromEntries(Object.entries(asset.payload).map(([k, v]) => [k, v == null ? '' : String(v)])) : {});
@@ -67,7 +68,7 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
       setErrors(errs);
       return;
     }
-    setSaving(true);
+    setSaving('saving');
     try {
       let insId: string | null = rules.needsInstrument ? instrumentId : null;
       if (insId === NEW) {
@@ -92,13 +93,14 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
       };
       const saved = asset ? await ds.assets.update(asset.id, value) : await ds.assets.create(value);
       await reload();
-      toast.show({ message: asset ? 'Asset updated' : 'Asset added', tone: 'success' });
-      onClose();
-      if (!asset) navigate(`${base}/assets/${saved.id}`);
+      setSaving('done');
+      window.setTimeout(() => {
+        onClose();
+        if (!asset) navigate(`${base}/assets/${saved.id}`);
+      }, SAVED_MS);
     } catch (e) {
+      setSaving('idle');
       toast.show({ message: e instanceof Error ? e.message : 'Could not save', tone: 'danger' });
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -112,15 +114,8 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
       footer={
         type ? (
           <>
-            {!asset && (
-              <Button variant="ghost" onClick={() => setType(null)}>
-                Back
-              </Button>
-            )}
-            <Button onClick={onClose}>Cancel</Button>
-            <Button variant="primary" loading={saving} onClick={() => void save()}>
-              Save
-            </Button>
+            {!asset && <Button onClick={() => setType(null)}>Back</Button>}
+            <SaveButton state={saving} onClick={() => void save()} />
           </>
         ) : undefined
       }
@@ -130,10 +125,9 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
           {[...(data?.assetTypes ?? [])]
             .sort((a, b) => a.sortOrder - b.sortOrder)
             .map((t) => {
-              const Icon = typeIcon(t.code);
               return (
                 <button key={t.id} type="button" role="listitem" className="type-card" onClick={() => choose(t)}>
-                  <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+                  <AssetTile code={t.code} liability={t.code === 'liability'} />
                   <span className="type-card__name">{t.name}</span>
                   <span className="type-card__desc">{ASSET_TYPE_DESCRIPTIONS[t.code] ?? ''}</span>
                 </button>

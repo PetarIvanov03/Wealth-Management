@@ -6,20 +6,18 @@ import { DataSourceProvider } from '../data/DataSourceContext';
 import { generateDemoSnapshots } from '../data/demo/demoSnapshots';
 import { loadDemo } from '../data/demo/loadDemo';
 import type { Asset, Entry } from '../data/types';
-import { AssetDetail } from '../screens/AssetDetail';
 import { Assets } from '../screens/Assets';
 import { AssetSheet } from '../screens/AssetSheet';
 import { EntrySheet } from '../screens/EntrySheet';
-import { GroupDetail } from '../screens/GroupDetail';
 import { History } from '../screens/History';
 import { Overview } from '../screens/Overview';
 import { SurfaceProvider, type Surface } from '../screens/shared';
+import { Appearance } from '../ui/Appearance';
 import { AppShell } from '../ui/AppShell';
 import { CountUpProvider } from '../ui/AnimatedNumber';
 import { Callout, Card, Skeleton } from '../ui/components';
 import { formatDate } from '../ui/format';
 import { ReportLink } from '../ui/ReportLink';
-import { ThemeSelect } from '../ui/ThemeSelect';
 
 // Component gallery for development only; not part of production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import('../ui/UiGallery')) : null;
@@ -53,9 +51,7 @@ export function DemoRoot() {
             {error}
           </Callout>
         ) : (
-          <Card>
-            <Skeleton height={56} width="60%" />
-          </Card>
+          <Skeleton height={44} width="62%" />
         )}
       </AppShell>
     );
@@ -91,8 +87,8 @@ function DemoApp() {
         <Routes>
           <Route index element={<Overview />} />
           <Route path="assets" element={<Assets />} />
-          <Route path="assets/:id" element={<AssetDetail />} />
-          <Route path="groups/:id" element={<GroupDetail />} />
+          <Route path="assets/:id" element={<Assets />} />
+          <Route path="groups/:id" element={<Assets />} />
           <Route path="history" element={<History />} />
           <Route path="settings" element={<DemoSettings />} />
           {UiGallery && (
@@ -117,10 +113,7 @@ function DemoApp() {
 function DemoSettings() {
   return (
     <div className="page settings">
-      <h1 className="page-title">Settings</h1>
-      <Card title="Appearance">
-        <ThemeSelect />
-      </Card>
+      <Appearance />
       <Card title="About">
         <p>Wealth Management demo. Every name, ticker and amount is made up, and prices are fixed demo values.</p>
         <p className="muted">Changes you make here live only in this tab and are lost on reload. The demo has no login, backup or import.</p>
