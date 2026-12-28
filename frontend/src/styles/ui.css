@@ -162,16 +162,14 @@ dl + .line {
   color: var(--text-3);
   text-align: center;
 }
-/* The double line under a sum. */
+/* The sum closes the panel the way its title opens it: same tint, same thin line. */
 .line--total {
   min-height: 54px;
-  padding-top: 13px;
-  border-top: 1px solid var(--text) !important;
   background: var(--tint);
-  box-shadow:
-    inset 0 3px 0 var(--surface-1),
-    inset 0 4px 0 var(--text);
   font-weight: 700;
+}
+.line + .line--total {
+  border-top-color: var(--tint-line);
 }
 .line--notice {
   border-bottom: 1px solid var(--line);
@@ -344,7 +342,6 @@ dl + .line {
 }
 .anum__value--masked {
   animation: unblur var(--dur-base) var(--ease-out);
-  letter-spacing: 0.04em;
 }
 .anum--up {
   color: var(--positive);
