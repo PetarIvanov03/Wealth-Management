@@ -38,17 +38,9 @@ function readPrivacy(): boolean {
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
 
-/** Puts the theme and the look on <html>; the stylesheet does the rest. */
 const resolve = (theme: ThemePreference) => (theme === 'system' ? (darkQuery().matches ? 'dark' : 'light') : theme);
 
-/** Light and dark change into each other gradually, where the browser can. The colours of the look fade in CSS. */
-function applySmoothly(theme: ThemePreference, look: Look): void {
-  const same = document.documentElement.dataset.theme === resolve(theme);
-  if (same || !document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply(theme, look);
-  // A second tap ends the first change early. That is not an error.
-  document.startViewTransition(() => apply(theme, look)).ready.catch(() => undefined);
-}
-
+/** Puts the theme and the look on <html>; the stylesheet does the rest, the fading too. */
 function apply(theme: ThemePreference, look: Look): void {
   const root = document.documentElement;
   root.dataset.theme = resolve(theme);
@@ -64,6 +56,7 @@ function apply(theme: ThemePreference, look: Look): void {
 /** Before the first render, so that nothing is drawn in another colour first. */
 export function applySavedLook(): void {
   apply(readTheme(), readLook());
+  requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.ready = '')));
 }
 
 interface Preferences {
@@ -86,10 +79,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [look, setLookState] = useState<Look>(readLook);
 
   useEffect(() => {
-    applySmoothly(theme, look);
+    apply(theme, look);
     if (theme !== 'system') return;
     const query = darkQuery();
-    const onChange = () => applySmoothly(theme, look);
+    const onChange = () => apply(theme, look);
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, [theme, look]);
