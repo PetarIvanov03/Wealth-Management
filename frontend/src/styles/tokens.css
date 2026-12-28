@@ -17,65 +17,79 @@
   initial-value: #456bbf;
 }
 
+/* How dark the page is, and how much of the card layout. Every colour below is mixed by them, so that light and dark, and the
+   two layouts, fade into each other without holding up the taps (a view transition does). */
+@property --dark {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+@property --card {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+
 :root {
   color-scheme: light;
+  --dark: 0%;
+  --card: 0%;
 
   /* The three choices: card, portions, page */
   --H: #456bbf;
   --P: #2a717c;
   --B: #456bbf;
-  transition:
-    --H 0.4s ease,
-    --P 0.4s ease,
-    --B 0.4s ease;
 
   /* Neutrals */
-  --surface-0: #f4f4f5;
-  --surface-1: #ffffff;
-  --surface-2: #ebebed;
-  --surface-3: #dfdfe2;
-  --field: #ffffff;
-  --line: #dcdce0;
-  --line-strong: #818189;
-  --text: #131316;
-  --text-2: #4b4b52;
-  --text-3: #5f5f67;
+  --surface-0: color-mix(in srgb, #0e0e10 var(--dark), #f4f4f5);
+  --surface-1: color-mix(in srgb, #17171a var(--dark), #ffffff);
+  --surface-2: color-mix(in srgb, #222226 var(--dark), #ebebed);
+  --surface-3: color-mix(in srgb, #2e2e33 var(--dark), #dfdfe2);
+  --field: color-mix(in srgb, #17171a var(--dark), #ffffff);
+  --line: color-mix(in srgb, #2c2c31 var(--dark), #dcdce0);
+  --line-strong: color-mix(in srgb, #74747d var(--dark), #818189);
+  --text: color-mix(in srgb, #efeff1 var(--dark), #131316);
+  --text-2: color-mix(in srgb, #bcbcc3 var(--dark), #4b4b52);
+  --text-3: color-mix(in srgb, #9d9da5 var(--dark), #5f5f67);
 
   /* Up, down, careful */
-  --positive: #17703a;
-  --positive-soft: #e2f3e8;
-  --negative: #b42318;
-  --negative-soft: #fbe8e6;
-  --warning: #85500a;
-  --warning-soft: #fbf0dc;
+  --positive: color-mix(in srgb, #6bd395 var(--dark), #17703a);
+  --positive-soft: color-mix(in srgb, #16301f var(--dark), #e2f3e8);
+  --negative: color-mix(in srgb, #ff938a var(--dark), #b42318);
+  --negative-soft: color-mix(in srgb, #3a1a17 var(--dark), #fbe8e6);
+  --warning: color-mix(in srgb, #f0b45a var(--dark), #85500a);
+  --warning-soft: color-mix(in srgb, #33270f var(--dark), #fbf0dc);
   --overlay: #00000099;
 
   /* From the card */
-  --h1: var(--H);
-  --h2: color-mix(in srgb, var(--H) 66%, #0b1230);
+  --h1: color-mix(in srgb, color-mix(in srgb, var(--H) 84%, #0b0d14) var(--dark), var(--H));
+  --h2: color-mix(in srgb, color-mix(in srgb, var(--H) 52%, #0b0d14) var(--dark), color-mix(in srgb, var(--H) 66%, #0b1230));
   --grad: linear-gradient(160deg, var(--h1), var(--h2));
-  --accent: color-mix(in srgb, var(--H) 92%, #000);
-  --accent-soft: color-mix(in srgb, var(--H) 14%, #fff);
-  --tint: color-mix(in srgb, var(--H) 8%, #fff);
-  --tint-line: color-mix(in srgb, var(--H) 18%, #fff);
+  --accent: color-mix(in srgb, color-mix(in srgb, var(--H) 48%, #fff) var(--dark), color-mix(in srgb, var(--H) 92%, #000));
+  --accent-soft: color-mix(in srgb, color-mix(in srgb, var(--H) 24%, #17171a) var(--dark), color-mix(in srgb, var(--H) 14%, #fff));
+  --tint: color-mix(in srgb, color-mix(in srgb, var(--H) 11%, #17171a) var(--dark), color-mix(in srgb, var(--H) 8%, #fff));
+  --tint-line: color-mix(in srgb, color-mix(in srgb, var(--H) 22%, #17171a) var(--dark), color-mix(in srgb, var(--H) 18%, #fff));
 
   /* From the portions */
-  --cat-investment: color-mix(in srgb, var(--P) 94%, #000);
-  --cat-cash: color-mix(in srgb, var(--P) 58%, #fff);
-  --cat-other: color-mix(in srgb, var(--P) 30%, #fff);
+  --cat-investment: color-mix(in srgb, color-mix(in srgb, var(--P) 48%, #fff) var(--dark), color-mix(in srgb, var(--P) 94%, #000));
+  --cat-cash: color-mix(in srgb, color-mix(in srgb, var(--P) 82%, #fff) var(--dark), color-mix(in srgb, var(--P) 58%, #fff));
+  --cat-other: color-mix(in srgb, color-mix(in srgb, var(--P) 56%, #17171a) var(--dark), color-mix(in srgb, var(--P) 30%, #fff));
   --cat-liability: var(--negative);
 
-  /* From the page: colour on top, nearly white below */
+  /* From the page. Light: colour on top, nearly white below. Dark: black on top, colour below */
   --page: color-mix(in srgb, var(--B) 82%, #8d929c);
-  --edge: color-mix(in srgb, var(--B) 20%, #fff);
+  --edge: color-mix(in srgb, color-mix(in srgb, var(--B) 16%, #222226) var(--dark), color-mix(in srgb, var(--B) 20%, #fff));
   --page-bg: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--page) 42%, #fff) 0,
-    color-mix(in srgb, var(--page) 20%, #fff) 40%,
-    color-mix(in srgb, var(--page) 3%, #fff) 100%
+    color-mix(in srgb, #0b0b0d var(--dark), color-mix(in srgb, var(--page) 42%, #fff)) 0,
+    color-mix(in srgb, color-mix(in srgb, var(--page) 12%, #0d0d10) var(--dark), color-mix(in srgb, var(--page) 20%, #fff)) calc(40% + var(--dark) * 0.05),
+    color-mix(in srgb, color-mix(in srgb, var(--page) 40%, #101014) var(--dark), color-mix(in srgb, var(--page) 3%, #fff)) 100%
   );
-  --shadow-panel: 0 1px 2px #1012180d, 0 6px 20px -8px #10121824;
-  --shadow-overlay: 0 16px 48px #0e121c33, 0 2px 8px #0e121c14;
+  --topbar-bg: color-mix(in srgb, #0b0b0d var(--dark), color-mix(in srgb, var(--page) 42%, #fff));
+  --shadow-panel:
+    0 1px 2px color-mix(in srgb, transparent var(--dark), #1012180d), 0 6px 20px -8px color-mix(in srgb, transparent var(--dark), #10121824),
+    inset 0 1px 0 color-mix(in srgb, #ffffff0a var(--dark), transparent);
+  --shadow-overlay: 0 16px 48px color-mix(in srgb, #000000a8 var(--dark), #0e121c33), 0 2px 8px color-mix(in srgb, transparent var(--dark), #0e121c14);
 
   /* Typography */
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -120,53 +134,27 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-
-  --surface-0: #0e0e10;
-  --surface-1: #17171a;
-  --surface-2: #222226;
-  --surface-3: #2e2e33;
-  --field: #17171a;
-  --line: #2c2c31;
-  --line-strong: #74747d;
-  --text: #efeff1;
-  --text-2: #bcbcc3;
-  --text-3: #9d9da5;
-
-  --positive: #6bd395;
-  --positive-soft: #16301f;
-  --negative: #ff938a;
-  --negative-soft: #3a1a17;
-  --warning: #f0b45a;
-  --warning-soft: #33270f;
-
-  --h1: color-mix(in srgb, var(--H) 84%, #0b0d14);
-  --h2: color-mix(in srgb, var(--H) 52%, #0b0d14);
-  --accent: color-mix(in srgb, var(--H) 48%, #fff);
-  --accent-soft: color-mix(in srgb, var(--H) 24%, #17171a);
-  --tint: color-mix(in srgb, var(--H) 11%, #17171a);
-  --tint-line: color-mix(in srgb, var(--H) 22%, #17171a);
-
-  --cat-investment: color-mix(in srgb, var(--P) 48%, #fff);
-  --cat-cash: color-mix(in srgb, var(--P) 82%, #fff);
-  --cat-other: color-mix(in srgb, var(--P) 56%, #17171a);
-
-  /* Black on top, colour below */
-  --edge: color-mix(in srgb, var(--B) 16%, #222226);
-  --page-bg: linear-gradient(
-    180deg,
-    #0b0b0d 0,
-    color-mix(in srgb, var(--page) 12%, #0d0d10) 45%,
-    color-mix(in srgb, var(--page) 40%, #101014) 100%
-  );
-  --shadow-panel: 0 1px 0 #ffffff0a inset;
-  --shadow-overlay: 0 16px 48px #000000a8;
+  --dark: 100%;
+}
+:root[data-layout='card'] {
+  --card: 100%;
 }
 
-/* Until the script has run: only the empty page behind it. */
+/* Until the script has run: the empty page is already dark. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --surface-0: #0e0e10;
+    --dark: 100%;
   }
+}
+
+/* After the first picture, so that opening the app does not start with a fade. */
+:root[data-ready] {
+  transition:
+    --dark 0.35s ease,
+    --card 0.4s ease,
+    --H 0.4s ease,
+    --P 0.4s ease,
+    --B 0.4s ease;
 }
 
 @media (min-width: 1100px) {
