@@ -99,7 +99,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 - Per symbol: fresh cache → **freshness layer** (Yahoo Finance for ETFs and `GBPEUR=X`, xaus.com for gold EUR/g; short timeout ~3 s, silent back-off ~1 h on failure) → **official base** (ETFs: EODHD, then Alpha Vantage; gold: MetalCharts, then API Ninjas; FX: Frankfurter/ECB) → stale cache with its time → `manual_prices`.
 - Cache TTL per source: freshness layer 5–15 min; end-of-day sources at most once a day after the close; gold official ~hourly. The official base is refreshed on its own schedule so a fallback is always cached.
 - Normalise every source the same way (GBX → GBP ÷ 100, gold in EUR/g) and sanity-check jumps against the last cached price.
-- The UI always shows each price's source and time ("Yahoo · 14:32", "EODHD · close 19 Dec").
+- Each price shows its source and time ("Yahoo · 14:32", "EODHD · close 19 Dec") on the asset's own screen; the overview and the list show one time for all, and only what is wrong (no price, old, manual).
 - Quotas scale with distinct instruments across all users (shared cache). Docker shares production quotas if it uses the same keys: call real APIs sparingly there.
 - No broker APIs, ever.
 
@@ -113,6 +113,13 @@ Planning documents are kept outside this repo. If they are available in the sess
 - The number of a version (`2026.12.1`) is given by `.github/version.mjs` after a merge into `main`, with a tag and a release.
   Nobody types it, and that file is a copy, the same in all the apps: it is not changed here.
 - Weekly scheduled action calls `rpc/keepalive` with the anon key so the free project never pauses.
+
+## Look
+
+- Colours, sizes and times are tokens in `frontend/src/styles/tokens.css`; no colour is written in a component. Light is the default in CSS, dark only under `[data-theme='dark']`: `ui/preferences.tsx` always sets `data-theme`, `data-layout` (`full` | `card`) and `--H/--P/--B` (card, portions, page) on `<html>`.
+- Saved per device in `localStorage`: `wm.theme`, `wm.privacy`, `wm.look`. An unknown or missing value falls back to the default, so old copies keep working.
+- Under 1100 px an asset is its own screen; from 1100 px it opens beside the list. The addresses are the same.
+- Things open, close and change colour gradually, and everything respects `prefers-reduced-motion`.
 
 ## Formats (UI is English only)
 

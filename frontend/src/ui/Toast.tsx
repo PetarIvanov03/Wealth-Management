@@ -2,7 +2,8 @@ import { CircleAlert, CircleCheck, Info, X, type LucideIcon } from 'lucide-react
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 const AUTO_HIDE_MS = 4000;
-const EXIT_MS = 220;
+/** As long as the closing animation in ui.css. */
+const EXIT_MS = 500;
 
 export interface ToastOptions {
   message: ReactNode;
@@ -79,7 +80,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           const Icon = ICONS[t.tone ?? 'info'];
           return (
             <div key={t.key} className={`toast toast--${t.tone ?? 'info'}${t.leaving ? ' toast--leaving' : ''}`} role="status">
-              {t.leading ?? <Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
+              {t.leading ?? <Icon size={20} strokeWidth={1.9} aria-hidden="true" />}
               <div className="toast__message">{t.message}</div>
               {t.action && (
                 <button
@@ -94,7 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </button>
               )}
               <button type="button" className="toast__close" aria-label="Dismiss" onClick={() => remove(t.key)}>
-                <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                <X size={16} strokeWidth={1.9} aria-hidden="true" />
               </button>
             </div>
           );

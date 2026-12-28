@@ -1,24 +1,24 @@
-import { Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Inbox } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { usePortfolio } from '../app/PortfolioContext';
 import { useDataSource } from '../data/DataSourceContext';
-import { RATE_KINDS, type Entry, type EntryType } from '../data/types';
-import { CURRENCIES, ENTRY_TYPE_LABELS, entryFieldMeta, entryToValues, newEntryDefaults, RATE_KIND_LABELS, suggestTotalEur, validateEntry, type FormErrors, type FormValues } from '../domain/forms';
+import { RATE_KINDS, type Asset, type Entry, type EntryType } from '../data/types';
+import { CURRENCIES, ENTRY_TYPE_LABELS, entryFieldMeta, entryToValues, newEntryDefaults, parseNumber, RATE_KIND_LABELS, suggestTotalEur, validateEntry, type FormErrors, type FormValues } from '../domain/forms';
 import { allowedEntryTypes } from '../domain/rules';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
-import { Button, Input, Select } from '../ui/components';
-import { currencySymbol, formatDate, formatMoney, formatQuantity } from '../ui/format';
+import { Button, EmptyState, Input, SaveButton, SAVED_MS, Select, type SaveState } from '../ui/components';
+import { currencySymbol, formatDate, formatDateLong, formatMoney, formatPercent, formatQuantity } from '../ui/format';
 import { Overlay } from '../ui/Overlay';
 import { useToast } from '../ui/Toast';
-import { ENTRY_TYPE_ICONS, typeIcon } from './shared';
+import { useSurface } from './shared';
 
 /**
- * Add / edit entry (ui-design.md §4.10): pick the asset (unless given), the entry
- * type (only the types the asset's rules allow), then the fields generated from
- * the rules. The draft lives only in this component and is discarded on close.
+ * Add / edit entry (ui-design.md §4.8): the asset, the entry type (only the types
+ * the asset's rules allow), then the fields generated from the rules. The draft lives only in this component and is discarded on close.
  */
 export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; onClose: () => void; assetId?: string; entry?: Entry }) {
-  const { data, rulesOf, typeOf, byId, reload } = usePortfolio();
+  const { data, rulesOf, byId, reload } = usePortfolio();
+  const { openAsset } = useSurface();
   const ds = useDataSource();
   const toast = useToast();
   const [chosenAsset, setChosenAsset] = useState<string | undefined>(assetId);
@@ -26,18 +26,26 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
   const [date, setDate] = useState(entry?.entryDate ?? formatDate(new Date()));
   const [values, setValues] = useState<FormValues>(entry ? entryToValues(entry) : {});
   const [errors, setErrors] = useState<FormErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState('');
+  const [saving, setSaving] = useState<SaveState>('idle');
 
-  // A fresh draft every time the sheet opens.
+  const assets = useMemo(() => {
+    const order = new Map((data?.assetTypes ?? []).map((t) => [t.id, t.sortOrder]));
+    return (data?.assets ?? []).filter((a) => !a.isArchived).sort((a, b) => (order.get(a.assetTypeId) ?? 0) - (order.get(b.assetTypeId) ?? 0) || a.sortOrder - b.sortOrder);
+  }, [data]);
+
+  // A fresh draft every time the sheet opens: for the asset on the screen, or for the one that had an entry last.
+  const latest = useRef({ data, assets });
+  latest.current = { data, assets };
   useEffect(() => {
     if (!open) return;
-    setChosenAsset(assetId);
+    const known = new Set(latest.current.assets.map((a) => a.id));
+    const last = (latest.current.data?.entries ?? []).reduce<Entry | null>((l, e) => (known.has(e.assetId) && (!l || e.entryDate >= l.entryDate) ? e : l), null);
+    setChosenAsset(assetId ?? last?.assetId ?? latest.current.assets[0]?.id);
     setType(entry?.entryType ?? null);
     setDate(entry?.entryDate ?? formatDate(new Date()));
     setValues(entry ? entryToValues(entry) : {});
     setErrors({});
-    setSearch('');
+    setSaving('idle');
   }, [open, assetId, entry]);
 
   const asset = chosenAsset ? byId.asset(chosenAsset) : undefined;
@@ -45,9 +53,9 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
   const allowed = rules ? allowedEntryTypes(rules) : [];
   const ins = asset ? byId.instrument(asset.instrumentId) : undefined;
 
-  // Pick the only allowed type automatically.
+  // Start with the most common type.
   useEffect(() => {
-    if (open && !type && allowed.length === 1) setType(allowed[0]!);
+    if (open && !type && allowed.length > 0) setType(allowed[0]!);
   }, [open, type, allowed]);
 
   // Defaults for a new entry; for a trade, the instrument's currency and today's FX rate.
@@ -70,6 +78,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
 
   const set = (k: string, v: string) => {
     setValues((prev) => ({ ...prev, [k]: v }));
+    setErrors(({ [k]: _fixed, ...rest }) => rest);
     if (errors[k]) setErrors(({ [k]: _drop, ...rest }) => rest);
   };
 
@@ -83,25 +92,33 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
       setErrors(result.errors);
       return;
     }
-    setSaving(true);
+    setSaving('saving');
     try {
       const value = { ...result.entry, assetId: asset.id };
       if (entry) await ds.entries.update(entry.id, value);
       else await ds.entries.create(value);
       await reload();
-      toast.show({ message: entry ? 'Entry updated' : 'Entry added', tone: 'success' });
-      onClose();
+      setSaving('done');
+      window.setTimeout(onClose, SAVED_MS);
     } catch (e) {
+      setSaving('idle');
       toast.show({ message: e instanceof Error ? e.message : 'Could not save', tone: 'danger' });
-    } finally {
-      setSaving(false);
     }
   };
 
-  const assets = useMemo(
-    () => (data?.assets ?? []).filter((a) => !a.isArchived && a.payload.name.toLowerCase().includes(search.trim().toLowerCase())),
-    [data, search],
-  );
+  // The amount in big digits while it is typed.
+  const typed = (k: string) => {
+    const n = parseNumber(values[k] ?? '');
+    return n == null || Number.isNaN(n) ? null : n;
+  };
+  const amount =
+    type === 'rate_change'
+      ? formatPercent(typed('annualRatePct') ?? 0)
+      : type === 'split'
+        ? `${formatQuantity(typed('ratio') ?? 0)}-for-1`
+        : (type === 'transfer_in' || type === 'transfer_out') && rules?.entryTypes[type]?.fields.includes('quantity')
+          ? `${formatQuantity(typed('quantity') ?? 0)} units`
+          : formatMoney((type === 'buy' || type === 'sell' ? (typed('totalEur') ?? suggestion) : typed('amountEur')) ?? 0);
 
   const title = entry ? `Edit ${ENTRY_TYPE_LABELS[entry.entryType].toLowerCase()}` : 'Add entry';
 
@@ -110,61 +127,37 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
       open={open}
       onClose={onClose}
       title={title}
-      footer={
-        asset && type ? (
-          <>
-            <Button onClick={onClose}>Cancel</Button>
-            <Button variant="primary" loading={saving} onClick={() => void save()}>
-              Save
-            </Button>
-          </>
-        ) : undefined
-      }
+      footer={asset && type ? <SaveButton state={saving} onClick={() => void save()} /> : undefined}
     >
       {!asset ? (
-        <>
-          <label className="input search">
-            <Search size={18} strokeWidth={1.75} aria-hidden="true" />
-            <input type="search" placeholder="Search assets" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search assets" autoFocus />
-          </label>
-          <ul className="pick-list" aria-label="Choose an asset">
-            {assets.map((a) => {
-              const Icon = typeIcon(typeOf(a)?.code);
-              return (
-                <li key={a.id}>
-                  <button type="button" className="pick-item" onClick={() => setChosenAsset(a.id)}>
-                    <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-                    <span>{a.payload.name}</span>
-                    <span className="muted">{typeOf(a)?.name}</span>
-                  </button>
-                </li>
-              );
-            })}
-            {assets.length === 0 && <li className="muted">No matching assets.</li>}
-          </ul>
-        </>
+        <EmptyState
+          icon={Inbox}
+          title="No assets yet"
+          action={
+            <Button variant="primary" onClick={() => (onClose(), openAsset())}>
+              Add your first asset
+            </Button>
+          }
+        >
+          An entry belongs to an asset.
+        </EmptyState>
       ) : (
         <>
-          <div className="sheet-asset">
-            <span className="muted">Asset</span>
-            <strong>{asset.payload.name}</strong>
-            {!assetId && !entry && (
-              <Button compact variant="ghost" onClick={() => (setChosenAsset(undefined), setType(null), setValues({}))}>
-                Change
-              </Button>
-            )}
+          {!entry && assets.length > 1 && <AssetChips assets={assets} chosen={asset.id} onChoose={(id) => (setChosenAsset(id), setType(null), setValues({}), setErrors({}))} />}
+          <div className="entry-amount">
+            {type && <span>{ENTRY_TYPE_LABELS[type]}</span>}
+            <strong className="num">{amount}</strong>
+            <span>
+              {asset.payload.name} · {date === formatDate(new Date()) ? 'today' : date ? formatDateLong(date) : 'no date'}
+            </span>
           </div>
           {!entry && allowed.length > 1 && (
-            <div className="type-grid" role="radiogroup" aria-label="Entry type">
-              {allowed.map((t) => {
-                const Icon = ENTRY_TYPE_ICONS[t];
-                return (
-                  <button key={t} type="button" role="radio" aria-checked={type === t} className={`type-pill${type === t ? ' type-pill--active' : ''}`} onClick={() => (setType(t), setErrors({}))}>
-                    <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-                    {ENTRY_TYPE_LABELS[t]}
-                  </button>
-                );
-              })}
+            <div className="choices" role="radiogroup" aria-label="Entry type">
+              {allowed.map((t) => (
+                <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => (setType(t), setErrors({}))}>
+                  {ENTRY_TYPE_LABELS[t]}
+                </button>
+              ))}
             </div>
           )}
           {errors.entryType && <p className="field__error">{errors.entryType}</p>}
@@ -241,5 +234,25 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
         </>
       )}
     </Overlay>
+  );
+}
+
+/** One row of assets to choose from. It scrolls to the chosen one. */
+function AssetChips({ assets, chosen, onChoose }: { assets: Asset[]; chosen: string; onChoose: (id: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    const item = row?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (row && item) row.scrollLeft = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+    // Only when the sheet opens: later the chosen one is under the finger.
+  }, []);
+  return (
+    <div ref={ref} className="choices choices--row" role="radiogroup" aria-label="Asset">
+      {assets.map((a) => (
+        <button key={a.id} type="button" role="radio" aria-checked={a.id === chosen} onClick={() => onChoose(a.id)}>
+          {a.payload.name}
+        </button>
+      ))}
+    </div>
   );
 }

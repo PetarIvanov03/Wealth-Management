@@ -88,15 +88,14 @@ export function ImportScreen() {
 
   return (
     <div className="page import">
-      <h1 className="page-title">Import</h1>
       <Card title="1 · JSON">
         <p className="muted">
           A file in the Import format (<code>wealth-management-import</code>, version 1). Values are plain here and encrypted before they are saved.
         </p>
         <textarea className="textarea" value={text} onChange={(e) => setText(e.target.value)} placeholder='{ "format": "wealth-management-import", "version": 1, … }' aria-label="Import JSON" spellCheck={false} />
         <div className="row">
-          <label className="btn btn--secondary btn--compact file-button">
-            <Upload size={18} strokeWidth={1.75} aria-hidden="true" /> Choose file
+          <label className="btn btn--secondary file-button">
+            <Upload size={18} strokeWidth={1.9} aria-hidden="true" /> Choose file
             <input
               type="file"
               accept="application/json,.json"
@@ -109,7 +108,7 @@ export function ImportScreen() {
               }}
             />
           </label>
-          <Button compact variant="primary" icon={FileJson} disabled={!text.trim()} onClick={() => validate(text)}>
+          <Button variant="primary" icon={FileJson} disabled={!text.trim()} onClick={() => validate(text)}>
             Check
           </Button>
         </div>
@@ -118,7 +117,7 @@ export function ImportScreen() {
       {(parsed || issues.length > 0) && (
         <Card title="2 · Validation">
           {counts && (
-            <div className="method-panel">
+            <div className="stat-tiles">
               {counts.map(([label, n]) => (
                 <StatTile key={label} label={label} value={n} format={(v) => String(Math.round(v))} sensitive={false} />
               ))}
