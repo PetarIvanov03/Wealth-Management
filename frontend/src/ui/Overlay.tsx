@@ -5,7 +5,8 @@ import { Button } from './components';
 import { MOBILE_QUERY, useMediaQuery } from './useMediaQuery';
 import { useReducedMotion } from './useReducedMotion';
 
-const EXIT_MS = 220;
+/** As long as the closing animations in ui.css. */
+const EXIT_MS = { sheet: 460, dialog: 380 };
 const SWIPE_CLOSE_PX = 96;
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -22,7 +23,7 @@ export function Overlay({
   children,
   footer,
   variant = 'auto',
-  width = 520,
+  width = 500,
 }: {
   open: boolean;
   onClose: () => void;
@@ -46,16 +47,19 @@ export function Overlay({
       return;
     }
     if (!mounted) return;
-    const t = window.setTimeout(() => setMounted(false), reduced ? 0 : EXIT_MS);
+    const t = window.setTimeout(() => setMounted(false), reduced ? 0 : EXIT_MS[kind]);
     return () => window.clearTimeout(t);
-  }, [open, mounted, reduced]);
+  }, [open, mounted, reduced, kind]);
   const closing = !open && mounted;
 
+  // Swipe down on the sheet's handle to close.
+  const [drag, setDrag] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    setDrag(0);
     restoreRef.current = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const first = panel?.querySelector<HTMLElement>('[autofocus], ' + FOCUSABLE);
@@ -64,7 +68,7 @@ export function Overlay({
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
-      restoreRef.current?.focus?.();
+      restoreRef.current?.focus?.({ preventScroll: true });
     };
   }, [open]);
 
@@ -91,8 +95,6 @@ export function Overlay({
     [onClose],
   );
 
-  // Swipe down on the sheet's handle to close.
-  const [drag, setDrag] = useState(0);
   const dragStart = useRef<number | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
     dragStart.current = e.clientY;
@@ -104,8 +106,9 @@ export function Overlay({
   const onPointerUp = () => {
     if (dragStart.current == null) return;
     dragStart.current = null;
+    // Closing goes on from where the finger left the sheet.
     if (drag > SWIPE_CLOSE_PX) onClose();
-    setDrag(0);
+    else setDrag(0);
   };
 
   if (!open && !mounted) return null;
@@ -122,7 +125,7 @@ export function Overlay({
         tabIndex={-1}
         style={{
           ...(kind === 'dialog' ? { maxWidth: `${width}px` } : {}),
-          ...(drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : {}),
+          ...(drag ? { transform: `translateY(${drag}px)`, ...(dragStart.current != null ? { transition: 'none' } : {}) } : {}),
         }}
       >
         {kind === 'sheet' && (

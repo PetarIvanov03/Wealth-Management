@@ -33,7 +33,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
   &nbsp;&nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/assets-dark.png" />
-    <img src="docs/screenshots/assets-light.png" width="250" alt="Assets: every holding with its value, its price source and its result" />
+    <img src="docs/screenshots/assets-light.png" width="250" alt="Assets: groups and every holding with its value and its result" />
   </picture>
   &nbsp;&nbsp;
   <picture>
@@ -45,7 +45,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png" />
-    <img src="docs/screenshots/desktop-light.png" width="780" alt="The overview on a wide screen: menu on the left, allocation and groups below the totals" />
+    <img src="docs/screenshots/desktop-light.png" width="780" alt="The overview on a wide screen: menu on the left, net worth over a year, its parts, groups and the result" />
   </picture>
 </p>
 
@@ -64,7 +64,8 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 **What it shows**
 - 🧮 **Net worth** with a breakdown into investments, cash, other and liabilities.
 - ± **Results**, per asset and in total: Invested, Sold/received, Current value, and Result = current value + sold − invested.
-- 📅 **Monthly snapshots** for a net worth chart over time.
+- 📅 **Monthly snapshots** for a net worth chart over time, in total or by category.
+- 🎨 **Your own look:** light, dark or like the device, the net worth on the full screen or as a card, and separate colours for the background, the card and the portions. Saved on the device.
 - 🎮 **Demo** at `#/demo`: the full app on made-up data, with no database, no login and no price calls.
 
 **Built to be trusted**
@@ -107,7 +108,7 @@ There is no server of our own. The browser decrypts the data, fetches prices and
 - **Two keys plus recovery.** A random data key (DEK) encrypts the data. It is wrapped twice: with a key derived from the passphrase (PBKDF2-SHA256, 600,000 iterations, random salt) and with a key derived from the recovery code. Changing the passphrase re-wraps only the DEK.
 - **Rules, not tables, per asset type.** Holdings live in one `assets` table and everything that happens to them in one `entries` table. Each type's `rules` pick one of a few built-in valuation methods (`fixed_amount`, `quantity_x_price`, `quantity_x_price_discount`, `manual_valuation`, `interest_accrual`, `liability`). Optional formulas run in a sandboxed expression evaluator, never `eval()`. Forms are generated from the rules.
 - **Totals in the browser.** The server cannot read the numbers, so it cannot add them up. The monthly snapshot is created by the app on the first open of a month when all prices are there, and never changes afterwards.
-- **Prices: freshness layer + official base.** Each symbol is tried in this order: fresh cache → freshness layer (near-live, best effort) → official base (always available, end-of-day or hourly) → stale cache with its time → a manual price. The UI always shows a price's source and time. Prices in pence (GBX) are divided by 100.
+- **Prices: freshness layer + official base.** Each symbol is tried in this order: fresh cache → freshness layer (near-live, best effort) → official base (always available, end-of-day or hourly) → stale cache with its time → a manual price. Every asset shows the source and the time of its price, and the overview says when a price is missing or old. Prices in pence (GBX) are divided by 100.
 - **Usernames, no e-mail.** Users log in with a username that maps to a placeholder address. No e-mails are ever sent.
 - **Keep-alive.** A weekly scheduled action calls a tiny database function so the free production project never pauses.
 

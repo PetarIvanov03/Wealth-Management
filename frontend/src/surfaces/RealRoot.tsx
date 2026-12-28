@@ -11,11 +11,9 @@ import { SupabaseDataSource } from '../data/supabase/SupabaseDataSource';
 import type { Asset, Entry } from '../data/types';
 import { AccessLayout, ChangePassword, Login, Recover, Setup, Unlock } from '../screens/access/AccessScreens';
 import { Admin } from '../screens/Admin';
-import { AssetDetail } from '../screens/AssetDetail';
 import { Assets } from '../screens/Assets';
 import { AssetSheet } from '../screens/AssetSheet';
 import { EntrySheet } from '../screens/EntrySheet';
-import { GroupDetail } from '../screens/GroupDetail';
 import { History } from '../screens/History';
 import { ImportScreen } from '../screens/ImportScreen';
 import { Overview } from '../screens/Overview';
@@ -23,7 +21,7 @@ import { Settings } from '../screens/Settings';
 import { SurfaceProvider, type Surface } from '../screens/shared';
 import { CountUpProvider } from '../ui/AnimatedNumber';
 import { AppShell } from '../ui/AppShell';
-import { Callout, Card, Skeleton } from '../ui/components';
+import { Callout, Skeleton } from '../ui/components';
 import { useToast } from '../ui/Toast';
 
 /** The real app: login → (change password) → setup or unlock → app. */
@@ -49,10 +47,10 @@ export function RealRoot() {
 
 function Splash() {
   return (
-    <main className="access page" aria-busy="true">
-      <Skeleton height={40} width={160} />
-      <Skeleton height={48} />
-    </main>
+    <AccessLayout busy>
+      <Skeleton height={28} width="60%" />
+      <Skeleton height={56} />
+    </AccessLayout>
   );
 }
 
@@ -112,7 +110,7 @@ function UnlockedApp() {
     </AppShell>
   );
 
-  if (!ready) return shell(<Card><Skeleton height={56} width="60%" /></Card>);
+  if (!ready) return shell(<Skeleton height={44} width="62%" />);
 
   return (
     <DataSourceProvider value={ds}>
@@ -123,8 +121,8 @@ function UnlockedApp() {
               <Routes>
                 <Route index element={<Overview />} />
                 <Route path="assets" element={<Assets />} />
-                <Route path="assets/:id" element={<AssetDetail />} />
-                <Route path="groups/:id" element={<GroupDetail />} />
+                <Route path="assets/:id" element={<Assets />} />
+                <Route path="groups/:id" element={<Assets />} />
                 <Route path="history" element={<History />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="import" element={<ImportScreen />} />

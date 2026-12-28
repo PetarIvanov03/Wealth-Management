@@ -99,7 +99,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 - Per symbol: fresh cache → **freshness layer** (Yahoo Finance for ETFs and `GBPEUR=X`, xaus.com for gold EUR/g; short timeout ~3 s, silent back-off ~1 h on failure) → **official base** (ETFs: EODHD, then Alpha Vantage; gold: MetalCharts, then API Ninjas; FX: Frankfurter/ECB) → stale cache with its time → `manual_prices`.
 - Cache TTL per source: freshness layer 5–15 min; end-of-day sources at most once a day after the close; gold official ~hourly. The official base is refreshed on its own schedule so a fallback is always cached.
 - Normalise every source the same way (GBX → GBP ÷ 100, gold in EUR/g) and sanity-check jumps against the last cached price.
-- The UI always shows each price's source and time ("Yahoo · 14:32", "EODHD · close 19 Dec").
+- Each price shows its source and time ("Yahoo · 14:32", "EODHD · close 19 Dec") on the asset's own screen; the overview and the list show one time for all, and only what is wrong (no price, old, manual).
 - Quotas scale with distinct instruments across all users (shared cache). Docker shares production quotas if it uses the same keys: call real APIs sparingly there.
 - No broker APIs, ever.
 
@@ -113,6 +113,13 @@ Planning documents are kept outside this repo. If they are available in the sess
 - The number of a version (`2026.12.1`) is given by `.github/version.mjs` after a merge into `main`, with a tag and a release.
   Nobody types it, and that file is a copy, the same in all the apps: it is not changed here.
 - Weekly scheduled action calls `rpc/keepalive` with the anon key so the free project never pauses.
+
+## Look
+
+- Colours, sizes and times are tokens in `frontend/src/styles/tokens.css`; no colour is written in a component. Light is the default in CSS, dark only under `[data-theme='dark']`: `ui/preferences.tsx` always sets `data-theme`, `data-layout` (`full` | `card`) and `--H/--P/--B` (card, portions, page) on `<html>`.
+- Saved per device in `localStorage`: `wm.theme`, `wm.privacy`, `wm.look`. An unknown or missing value falls back to the default, so old copies keep working.
+- Under 1100 px an asset is its own screen; from 1100 px it opens beside the list. The addresses are the same.
+- Things open, close and change colour gradually, and everything respects `prefers-reduced-motion`.
 
 ## Formats (UI is English only)
 
@@ -130,11 +137,12 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 | `experiment/<name>` | `develop` | never | Trying uncertain ideas; no PR. |
 
 - Never commit directly to `main` or `develop`; work on a `feature/*` (or `hotfix/*`, `experiment/*`) branch.
-- **Commit and push only your own `feature/*`, `hotfix/*` and `experiment/*` branches, and only after the user approves the changes.** Report what you committed and pushed.
-- **Open PRs only into `develop`, and only after the user has tested the work.** Never merge your own PRs; the user reviews and merges them. `develop` gets changes only through PRs.
+- **On your own `feature/*` branch commit and push without asking, once the checks pass.** On a `hotfix/*` or `experiment/*` branch ask first. Report what you committed and pushed.
+- **Open PRs only into `develop`, and only after the user has said yes.** Before asking, show what changed and what was and was not checked. Never merge your own PRs; the user reviews and merges them. `develop` gets changes only through PRs.
 - **`main` is the user's only:** never push to `main`, never open a PR into `main`, never merge into it. Release and hotfix merges into `main` are done by the user.
 - Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable. A merge into `main` deploys and migrates production.
 - Never force-push and never use `--no-verify`. Enforced by `.claude/settings.json` (deny rules) and a local `pre-push` hook.
+- `.claude/hooks/guard.mjs` asks or refuses before a risky git command; it is a shared copy, not changed here.
 
 ## Ask first (always)
 

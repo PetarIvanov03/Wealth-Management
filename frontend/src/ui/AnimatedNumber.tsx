@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { formatMoney, formatMoneyParts, maskedMoney, type SignOptions } from './format';
+import { formatMoney, maskedMoney, type SignOptions } from './format';
 import { numberDuration, tweenAt } from './motion';
 import { usePreferences } from './preferences';
 import { useReducedMotion } from './useReducedMotion';
@@ -40,8 +40,6 @@ export interface AnimatedNumberProps {
   value: number;
   /** Formats any intermediate value. */
   format: (n: number) => string;
-  /** Optional custom rendering of the formatted value (e.g. a smaller € in the hero). */
-  render?: (n: number) => ReactNode;
   /** Masked in privacy mode (default true: amounts are sensitive). */
   sensitive?: boolean;
   /** What to show when masked. Default `€ ••••`. */
@@ -56,7 +54,6 @@ export interface AnimatedNumberProps {
 export function AnimatedNumber({
   value,
   format,
-  render,
   sensitive = true,
   maskText,
   flash = true,
@@ -123,7 +120,7 @@ export function AnimatedNumber({
   return (
     <span className={classes} style={width != null ? { width: `${Math.ceil(width)}px` } : undefined}>
       <span ref={measureRef} className="anum__measure" aria-hidden="true">
-        {masked ? finalText : render ? render(value) : finalText}
+        {finalText}
       </span>
       {masked ? (
         <span key="masked" className="anum__value anum__value--masked" aria-hidden="true">
@@ -131,7 +128,7 @@ export function AnimatedNumber({
         </span>
       ) : (
         <span key={`v${fadeKey}`} className={`anum__value${reduced ? ' anum__value--fade' : ''}`} aria-hidden="true">
-          {render ? render(shown) : format(shown)}
+          {format(shown)}
         </span>
       )}
       <span className="visually-hidden" aria-live={live ? 'polite' : undefined}>
@@ -149,16 +146,4 @@ export function Money({
   ...rest
 }: { value: number; currency?: string } & SignOptions & Omit<AnimatedNumberProps, 'value' | 'format'>) {
   return <AnimatedNumber value={value} format={(n) => formatMoney(n, currency, { sign })} maskText={maskedMoney(currency)} {...rest} />;
-}
-
-/** Hero rendering: the currency sign at 60 % size, top-aligned (ui-design.md §2.4). */
-export function renderHeroMoney(n: number, currency = 'EUR'): ReactNode {
-  const p = formatMoneyParts(n, currency);
-  return (
-    <>
-      {p.sign}
-      <span className="hero-currency">{p.symbol}</span>
-      {p.number}
-    </>
-  );
 }

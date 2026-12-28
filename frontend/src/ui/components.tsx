@@ -1,4 +1,5 @@
 import {
+  Check,
   CircleAlert,
   Info,
   Loader2,
@@ -9,6 +10,8 @@ import {
 import {
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
@@ -25,29 +28,60 @@ const cx = (...parts: unknown[]) => parts.filter((p): p is string => typeof p ==
 
 // ----- Card / StatTile -----
 
+/** A panel. `flush`: the content is made of rows that bring their own padding. */
 export function Card({
   title,
   action,
   children,
   className,
-  as: Tag = 'section',
+  flush,
 }: {
   title?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
   className?: string;
-  as?: 'section' | 'div' | 'article';
+  flush?: boolean;
 }) {
   return (
-    <Tag className={cx('card', className)}>
+    <section className={cx('card', className)}>
       {(title || action) && (
         <header className="card__header">
-          {title && <h2 className="label">{title}</h2>}
+          {title && <h2 className="card__title">{title}</h2>}
           {action}
         </header>
       )}
-      {children}
-    </Tag>
+      {flush ? children : <div className="card__body">{children}</div>}
+    </section>
+  );
+}
+
+/** What stands in one row of a panel: something in front, a name with a note, a value with a note. */
+export function RowContent({ start, name, note, value, valueNote }: { start?: ReactNode; name: ReactNode; note?: ReactNode; value?: ReactNode; valueNote?: ReactNode }) {
+  return (
+    <>
+      {start}
+      <span className="line__main">
+        <span className="line__pair">
+          <span className="line__name">{name}</span>
+          {value != null && <span className="line__value num">{value}</span>}
+        </span>
+        {(note || valueNote) && (
+          <span className="line__pair line__pair--note">
+            <span className="line__note">{note}</span>
+            {valueNote && <span className="line__value num">{valueNote}</span>}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
+/** Opens and closes smoothly. What is closed cannot be reached with the keyboard. */
+export function Fold({ open, id, children }: { open: boolean; id?: string; children: ReactNode }) {
+  return (
+    <div className={cx('fold', open && 'fold--open')} id={id}>
+      <div inert={!open}>{children}</div>
+    </div>
   );
 }
 
@@ -67,7 +101,7 @@ export function StatTile({
   sensitive?: boolean;
 }) {
   return (
-    <div className={cx('card', 'stat-tile', tone && `stat-tile--${tone}`)}>
+    <div className={cx('stat-tile', tone && `stat-tile--${tone}`)}>
       <div className="label">{label}</div>
       <div className="stat-tile__value num">
         <AnimatedNumber value={value} format={format} sensitive={sensitive} />
@@ -77,34 +111,17 @@ export function StatTile({
   );
 }
 
-// ----- Badges and chips -----
+// ----- Results and chips -----
 
-/** Result pill: ▲ +€1,204.10 (+6.88%). Colour is never the only signal. */
-export function ResultBadge({
-  value,
-  percent,
-  currency = 'EUR',
-  animate = true,
-  size = 'md',
-}: {
-  value: number;
-  percent?: number | null;
-  currency?: string;
-  animate?: boolean;
-  size?: 'sm' | 'md';
-}) {
+/** A result: +€1,204.10 (+6.88%). Colour is never the only signal: there is always a sign. */
+export function ResultBadge({ value, percent, currency = 'EUR', animate = true }: { value: number; percent?: number | null; currency?: string; animate?: boolean }) {
   const tone = Math.abs(value) < 0.005 ? 'neutral' : value > 0 ? 'positive' : 'negative';
-  const arrow = tone === 'positive' ? '▲' : tone === 'negative' ? '▼' : '';
   const money = (n: number) => formatMoney(n, currency, { sign: true });
   const { privacy } = usePreferences();
   return (
-    <span className={cx('badge', 'result-badge', `result-badge--${tone}`, size === 'sm' && 'badge--sm')}>
-      {arrow && <span aria-hidden="true">{arrow}</span>}
-      <span className="num">
-        {animate ? <AnimatedNumber value={value} format={money} maskText={maskedMoney(currency)} flash={false} /> : privacy ? maskedMoney(currency) : money(value)}
-      </span>
-      {percent != null && Number.isFinite(percent) && <span className="num result-badge__pct">({formatPercent(percent, { sign: true })})</span>}
-      <span className="visually-hidden">{tone === 'positive' ? 'up' : tone === 'negative' ? 'down' : 'unchanged'}</span>
+    <span className={cx('result num', tone !== 'neutral' && tone)}>
+      {animate ? <AnimatedNumber value={value} format={money} maskText={maskedMoney(currency)} flash={false} /> : privacy ? maskedMoney(currency) : money(value)}
+      {percent != null && Number.isFinite(percent) && ` (${formatPercent(percent, { sign: true })})`}
     </span>
   );
 }
@@ -145,7 +162,7 @@ export function PriceChip({ info, now }: { info: PriceInfo | null | undefined; n
   if (!info) {
     return (
       <span className="chip chip--negative">
-        <CircleAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+        <CircleAlert size={14} strokeWidth={1.9} aria-hidden="true" />
         No price
       </span>
     );
@@ -153,7 +170,7 @@ export function PriceChip({ info, now }: { info: PriceInfo | null | undefined; n
   const Icon: LucideIcon | null = info.manual ? Pencil : info.stale ? TriangleAlert : null;
   return (
     <span className={cx('chip', info.stale && 'chip--warning')} title={info.stale ? 'Stale price' : undefined}>
-      {Icon && <Icon size={14} strokeWidth={1.75} aria-hidden="true" />}
+      {Icon && <Icon size={14} strokeWidth={1.9} aria-hidden="true" />}
       {priceLabel(info, now)}
       {info.stale && <span className="visually-hidden"> (stale)</span>}
     </span>
@@ -183,7 +200,7 @@ export function CategoryChip({ category, label }: { category: Category; label?: 
 export function Chip({ children, icon: Icon, tone }: { children: ReactNode; icon?: LucideIcon; tone?: 'warning' | 'negative' | 'accent' }) {
   return (
     <span className={cx('chip', tone && `chip--${tone}`)}>
-      {Icon && <Icon size={14} strokeWidth={1.75} aria-hidden="true" />}
+      {Icon && <Icon size={14} strokeWidth={1.9} aria-hidden="true" />}
       {children}
     </span>
   );
@@ -221,11 +238,25 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <Loader2 className="spin" size={18} strokeWidth={1.75} aria-hidden="true" />
+        <Loader2 className="spin" size={18} strokeWidth={1.9} aria-hidden="true" />
       ) : (
-        Icon && <Icon size={iconOnly ? 20 : 18} strokeWidth={1.75} aria-hidden="true" />
+        Icon && <Icon size={iconOnly ? 20 : 18} strokeWidth={1.9} aria-hidden="true" />
       )}
       {!iconOnly && children}
+    </button>
+  );
+}
+
+export type SaveState = 'idle' | 'saving' | 'done';
+/** How long "Saved" stays before the sheet closes. */
+export const SAVED_MS = 650;
+
+/** Save over the whole width of a sheet. It says "Saved" before the sheet closes. */
+export function SaveButton({ state, onClick }: { state: SaveState; onClick: () => void }) {
+  return (
+    <button type="button" className={cx('btn btn--primary btn--save', state === 'done' && 'btn--done')} aria-busy={state === 'saving' || undefined} onClick={() => state === 'idle' && onClick()}>
+      {state === 'saving' ? <Loader2 className="spin" size={20} strokeWidth={2} aria-label="Saving" /> : state === 'done' ? <Check size={20} strokeWidth={2.2} aria-hidden="true" /> : null}
+      <span aria-live="polite">{state === 'done' ? 'Saved' : state === 'idle' ? 'Save' : ''}</span>
     </button>
   );
 }
@@ -247,10 +278,12 @@ export function Field({
 }) {
   return (
     <div className={cx('field', error && 'field--error')}>
-      <label className="field__label" htmlFor={htmlFor}>
-        {label}
-      </label>
-      {children}
+      <div className="field__box">
+        <label className="field__label" htmlFor={htmlFor}>
+          {label}
+        </label>
+        {children}
+      </div>
       {error ? (
         <div className="field__error" id={`${htmlFor}-msg`} role="alert">
           {error}
@@ -326,14 +359,17 @@ export function Switch({
   onChange,
   label,
   disabled,
+  row,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: ReactNode;
   disabled?: boolean;
+  /** A whole row of a panel: the label on the left, the switch on the right. */
+  row?: boolean;
 }) {
   return (
-    <label className={cx('switch', disabled && 'switch--disabled')}>
+    <label className={cx('switch', row && 'line switch--row', disabled && 'switch--disabled')}>
       <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="switch__track" aria-hidden="true">
         <span className="switch__thumb" />
@@ -354,48 +390,59 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
 
 // ----- Segmented control -----
 
+/** Words with a line under the chosen one. The line slides and takes the width of the word. */
 export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
   label,
-  size = 'md',
 }: {
   options: readonly { value: T; label: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
-  size?: 'sm' | 'md';
 }) {
+  const ref = useRef<HTMLDivElement>(null);
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
+
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const place = () => {
+      const item = root.children[index] as HTMLElement | undefined;
+      if (!item) return;
+      root.style.setProperty('--x', `${item.offsetLeft + 10}px`);
+      root.style.setProperty('--w', `${item.offsetWidth - 20}px`);
+    };
+    place();
+    // Where the words do not fit, the row scrolls: show the chosen one.
+    const row = root.parentElement;
+    const item = root.children[index] as HTMLElement | undefined;
+    if (row && item && row.scrollWidth > row.clientWidth) row.scrollTo({ left: item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2, behavior: root.dataset.placed ? 'smooth' : 'auto' });
+    // The first time the line stands in its place, later it slides.
+    const frame = requestAnimationFrame(() => (root.dataset.placed = '1'));
+    const observer = new ResizeObserver(place);
+    observer.observe(root);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [index, options.length]);
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
     const next = (index + (e.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length;
     onChange(options[next]!.value);
+    (ref.current?.children[next] as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
   return (
-    <div
-      className={cx('segmented', size === 'sm' && 'segmented--sm', options.length > 3 && 'segmented--many')}
-      role="radiogroup"
-      aria-label={label}
-      onKeyDown={onKey}
-      style={{ '--seg-count': options.length, '--seg-index': index } as React.CSSProperties}
-    >
-      <span className="segmented__thumb" aria-hidden="true" />
+    <div ref={ref} className="segmented" role="radiogroup" aria-label={label} onKeyDown={onKey}>
       {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === value}
-          tabIndex={o.value === value ? 0 : -1}
-          className={cx('segmented__item', o.value === value && 'segmented__item--active')}
-          onClick={() => onChange(o.value)}
-        >
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} tabIndex={o.value === value ? 0 : -1} className="segmented__item" onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -426,12 +473,10 @@ const clampPct = (n: number) => Math.min(100, Math.max(0, n));
 export function RangeBar({
   value,
   target,
-  category = 'investment',
   label,
 }: {
   value: number;
   target?: number | null;
-  category?: Category;
   label?: string;
 }) {
   const width = useGrowFromZero(clampPct(value));
@@ -441,7 +486,7 @@ export function RangeBar({
       role="img"
       aria-label={label ?? `${formatPercent(value)}${target != null ? `, target ${formatPercent(target)}` : ''}`}
     >
-      <div className={`range-bar__fill fill--${category}`} style={{ transform: `scaleX(${width / 100})` }} />
+      <div className="range-bar__fill" style={{ width: `${width}%` }} />
       {target != null && <div className="range-bar__target" style={{ left: `${clampPct(target)}%` }} />}
     </div>
   );
@@ -523,7 +568,7 @@ export function Callout({
   const Icon = tone === 'info' ? Info : tone === 'warning' ? TriangleAlert : CircleAlert;
   return (
     <div className={`callout callout--${tone}`} role={tone === 'info' ? 'note' : 'alert'}>
-      <Icon size={20} strokeWidth={1.75} aria-hidden="true" className="callout__icon" />
+      <Icon size={20} strokeWidth={1.9} aria-hidden="true" className="callout__icon" />
       <div className="callout__body">
         {title && <div className="callout__title">{title}</div>}
         <div>{children}</div>

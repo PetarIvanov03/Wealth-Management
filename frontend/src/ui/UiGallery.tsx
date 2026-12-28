@@ -1,6 +1,6 @@
 import { Inbox, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { Money, renderHeroMoney, AnimatedNumber } from './AnimatedNumber';
+import { AnimatedNumber, Money } from './AnimatedNumber';
 import {
   Button,
   Callout,
@@ -21,7 +21,7 @@ import {
 } from './components';
 import { formatMoney, formatPercent } from './format';
 import { ConfirmDialog, Overlay } from './Overlay';
-import { ThemeSelect } from './ThemeSelect';
+import { Appearance } from './Appearance';
 import { useToast } from './Toast';
 
 /** Development-only page (#/demo/_ui) showing every base component. Made-up values. */
@@ -41,7 +41,7 @@ export default function UiGallery() {
     <div className="page gallery">
       <Card title="Animated number">
         <div className="gallery-hero num">
-          <AnimatedNumber value={value} format={(n) => formatMoney(n)} render={(n) => renderHeroMoney(n)} live />
+          <AnimatedNumber value={value} format={(n) => formatMoney(n)} live />
         </div>
         <div className="gallery-row">
           <Button onClick={() => setValue((v) => v + 1204.1)}>+ €1,204.10</Button>
@@ -63,7 +63,7 @@ export default function UiGallery() {
         <div className="gallery-row">
           <ResultBadge value={1204.1} percent={6.88} />
           <ResultBadge value={-88.4} percent={-2.4} />
-          <ResultBadge value={0} percent={0} size="sm" />
+          <ResultBadge value={0} percent={0} />
           <CategoryChip category="investment" />
           <CategoryChip category="cash" />
           <CategoryChip category="other" />
@@ -117,13 +117,14 @@ export default function UiGallery() {
           value={seg}
           onChange={setSeg}
         />
-        <ThemeSelect />
       </Card>
+
+      <Appearance />
 
       <Card title="Range bars">
         <div className="gallery-stack">
           <RangeBar value={weight} target={50} />
-          <RangeBar value={100 - weight} target={30} category="cash" />
+          <RangeBar value={100 - weight} target={30} />
           <Button compact onClick={() => setWeight((w) => (w > 50 ? 31.2 : 64.8))}>
             Change weights ({formatPercent(weight)})
           </Button>
@@ -137,7 +138,7 @@ export default function UiGallery() {
           columns={[
             { key: 'name', header: 'Name', render: (r) => r.name },
             { key: 'value', header: 'Value', align: 'right', render: (r) => <Money value={r.value} /> },
-            { key: 'result', header: 'Result', align: 'right', render: (r) => <ResultBadge value={r.result} size="sm" animate={false} /> },
+            { key: 'result', header: 'Result', align: 'right', render: (r) => <ResultBadge value={r.result} animate={false} /> },
           ]}
           rows={[
             { name: 'Demo World Equity', value: 1305.15, result: 100.0 },
