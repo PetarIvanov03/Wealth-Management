@@ -64,8 +64,10 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 **What it shows**
 - 🧮 **Net worth** with a breakdown into investments, cash, other and liabilities.
 - ± **Results**, per asset and in total: Invested, Sold/received, Current value, and Result = current value + sold − invested.
+- 🔎 **What changed:** one tap on the change since the last month lists it asset by asset, with the reason.
 - 📅 **Monthly snapshots** for a net worth chart over time, in total or by category.
 - 🎨 **Your own look:** light, dark or like the device, the net worth on the full screen or as a card, and separate colours for the background, the card and the portions. Saved on the device.
+- 👆 **Under the finger:** on a phone the screens are pulled left and right and the forms down, and a deleted entry comes back with "Undo".
 - 🎮 **Demo** at `#/demo`: the full app on made-up data, with no database, no login and no price calls.
 
 **Built to be trusted**

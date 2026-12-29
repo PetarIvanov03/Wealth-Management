@@ -9,7 +9,6 @@ import { sortEntries } from '../domain/valuation';
 import { Button, Callout, Card, EmptyState, Fold, PriceChip, Switch } from '../ui/components';
 import { formatDateLong, formatPercent, formatQuantity, MASK } from '../ui/format';
 import { Change, Hero } from '../ui/Hero';
-import { ConfirmDialog } from '../ui/Overlay';
 import { useMoney, usePreferences } from '../ui/preferences';
 import { useToast } from '../ui/Toast';
 import { describeEntry, entrySummary, priceInfo, useSurface } from './shared';
@@ -22,8 +21,7 @@ export function AssetDetail({ id }: { id: string }) {
   const money = useMoney();
   const { privacy } = usePreferences();
   const [openEntry, setOpenEntry] = useState<string | null>(null);
-  const [toDelete, setToDelete] = useState<Entry | null>(null);
-  const [confirm, setConfirm] = useState(false);
+  const [leaving, setLeaving] = useState<string | null>(null);
   if (!data || !portfolio) return null;
   const asset = byId.asset(id);
   const v = portfolio.assets.get(id);
@@ -47,12 +45,31 @@ export function AssetDetail({ id }: { id: string }) {
     await ds.assets.update(asset.id, { ...asset, payload: { ...asset.payload, includeInTotal: on } });
     await reload();
   };
-  const confirmDelete = async () => {
-    setConfirm(false);
-    if (!toDelete) return;
-    await ds.entries.softDelete(toDelete.id);
+  // No question before: the row leaves softly, and "Undo" brings it back.
+  const remove = async (e: Entry) => {
+    setOpenEntry(null);
+    setLeaving(e.id);
+    const failed = (message: string) => toast.show({ message, tone: 'danger' });
+    try {
+      await Promise.all([ds.entries.softDelete(e.id), new Promise((done) => window.setTimeout(done, 400))]);
+    } catch {
+      setLeaving(null);
+      failed('The entry was not deleted. Try again.');
+      return;
+    }
     await reload();
-    toast.show({ message: 'Entry deleted', tone: 'success' });
+    // A deleted row cannot be opened again (RLS), so the same entry is written as a new one.
+    const undo = async () => {
+      const { assetId, entryType, entryDate, payload } = e;
+      try {
+        await ds.entries.create({ assetId, entryType, entryDate, payload } as Parameters<typeof ds.entries.create>[0]);
+      } catch {
+        failed('The entry was not brought back. Add it again.');
+        return;
+      }
+      await reload();
+    };
+    toast.show({ message: 'Entry deleted', tone: 'success', durationMs: 7000, action: { label: 'Undo', onClick: () => void undo() } });
   };
 
   const price = v.unitPrice != null && (
@@ -129,33 +146,31 @@ export function AssetDetail({ id }: { id: string }) {
             const s = entrySummary(e, money);
             const open = openEntry === e.id;
             return (
-              <li key={e.id}>
-                <button type="button" className="line line--link" aria-expanded={open} aria-controls={`entry-${e.id}`} onClick={() => setOpenEntry(open ? null : e.id)}>
-                  <span className="line__main">
-                    <span className="line__name">{ENTRY_TYPE_LABELS[e.entryType]}</span>
-                    <span className="line__note line__note--wrap">{[formatDateLong(e.entryDate), s.detail, e.payload.note].filter(Boolean).join(' · ')}</span>
-                  </span>
-                  <span className="line__value num">{s.amount != null && money(s.amount)}</span>
-                </button>
-                <Fold open={open} id={`entry-${e.id}`}>
-                  <div className="entry-actions">
-                    <Button aria-label={`Edit ${describeEntry(e, label)}`} onClick={() => surface.openEntry({ assetId: asset.id, entry: e })}>
-                      Edit
-                    </Button>
-                    <Button className="negative" aria-label={`Delete ${describeEntry(e, label)}`} onClick={() => (setToDelete(e), setConfirm(true))}>
-                      Delete
-                    </Button>
-                  </div>
-                </Fold>
+              <li key={e.id} className={`entry${leaving === e.id ? ' entry--leaving' : ''}`}>
+                <div>
+                  <button type="button" className="line line--link" aria-expanded={open} aria-controls={`entry-${e.id}`} onClick={() => setOpenEntry(open ? null : e.id)}>
+                    <span className="line__main">
+                      <span className="line__name">{ENTRY_TYPE_LABELS[e.entryType]}</span>
+                      <span className="line__note line__note--wrap">{[formatDateLong(e.entryDate), s.detail, e.payload.note].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    <span className="line__value num">{s.amount != null && money(s.amount)}</span>
+                  </button>
+                  <Fold open={open} id={`entry-${e.id}`}>
+                    <div className="entry-actions">
+                      <Button aria-label={`Edit ${describeEntry(e, label)}`} onClick={() => surface.openEntry({ assetId: asset.id, entry: e })}>
+                        Edit
+                      </Button>
+                      <Button className="negative" aria-label={`Delete ${describeEntry(e, label)}`} onClick={() => void remove(e)}>
+                        Delete
+                      </Button>
+                    </div>
+                  </Fold>
+                </div>
               </li>
             );
           })}
         </ul>
       </Card>
-
-      <ConfirmDialog open={confirm} title={toDelete ? `Delete this ${describeEntry(toDelete, label)}?` : ''} confirmLabel="Delete" danger onCancel={() => setConfirm(false)} onConfirm={() => void confirmDelete()}>
-        <p className="muted">It disappears from your list and your totals.{surface.demo ? ' In the demo this is lost on reload.' : ' The previous version stays in the audit log.'}</p>
-      </ConfirmDialog>
     </div>
   );
 }

@@ -84,25 +84,27 @@ function DemoApp() {
   return (
     <SurfaceProvider value={surface}>
       <AppShell basePath="/demo" demo onAdd={() => surface.openEntry()}>
-        <Routes>
-          <Route index element={<Overview />} />
-          <Route path="assets" element={<Assets />} />
-          <Route path="assets/:id" element={<Assets />} />
-          <Route path="groups/:id" element={<Assets />} />
-          <Route path="history" element={<History />} />
-          <Route path="settings" element={<DemoSettings />} />
-          {UiGallery && (
-            <Route
-              path="_ui"
-              element={
-                <Suspense fallback={null}>
-                  <UiGallery />
-                </Suspense>
-              }
-            />
-          )}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        {(location) => (
+          <Routes location={location}>
+            <Route index element={<Overview />} />
+            <Route path="assets" element={<Assets />} />
+            <Route path="assets/:id" element={<Assets />} />
+            <Route path="groups/:id" element={<Assets />} />
+            <Route path="history" element={<History />} />
+            <Route path="settings" element={<DemoSettings />} />
+            {UiGallery && (
+              <Route
+                path="_ui"
+                element={
+                  <Suspense fallback={null}>
+                    <UiGallery />
+                  </Suspense>
+                }
+              />
+            )}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        )}
       </AppShell>
       <EntrySheet open={entrySheet.open} assetId={entrySheet.assetId} entry={entrySheet.entry} onClose={() => setEntrySheet((s) => ({ ...s, open: false }))} />
       <AssetSheet open={assetSheet.open} asset={assetSheet.asset} onClose={() => setAssetSheet((s) => ({ ...s, open: false }))} />

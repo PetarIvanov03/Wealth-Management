@@ -965,3 +965,40 @@
     display: none !important;
   }
 }
+
+/* ----- The new look, second step ----- */
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.tab svg { transition: transform 120ms ease-out; }
+.tab:active svg { transform: scale(0.88); }
+.icon-button { transition: transform 120ms ease-out; }
+/* The big number goes on in the bar. */
+.topbar__title { position: relative; }
+.topbar__name { display: inline-block; transition: opacity 0.25s ease, transform 0.4s var(--ease-soft); }
+.topbar__number { visibility: hidden; position: absolute; left: 0; top: 50%; opacity: 0; transform: translateY(20%); transition: opacity 0.25s ease, transform 0.4s var(--ease-soft); }
+.topbar__number--on { visibility: visible; opacity: 1; transform: translateY(-50%); }
+.topbar__title:has(.topbar__number--on) .topbar__name { opacity: 0; transform: translateY(-70%); }
+.topbar__title:has(.topbar__back) .topbar__number { left: auto; right: 8px; }
+/* The change says what it is made of. */
+.why { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; text-align: left; }
+.why > .pill { transition: background-color var(--dur-fast); line-height: 28px; margin-right: 3px; }
+.why:active > .pill { background: #ffffff52; }
+@media (hover: hover) { .why:hover > .pill { background: #ffffff3d; } }
+.changes > .line { position: relative; }
+.changes > .line::after { content: ''; position: absolute; left: 16px; bottom: -1px; z-index: 1; width: calc((100% - 32px) * var(--part)); height: 3px; border-radius: 3px 3px 0 0; background: var(--positive); opacity: 0.75; }
+.changes > .line:has(.negative)::after { background: var(--negative); }
+.changes > .line:last-child::after { bottom: 0; }
+/* Rows of the list fold away and back. */
+.asset-list .fold > div > .line:first-child { border-top: 0; border-bottom: 1px solid var(--line); }
+.asset-list .fold > div > .section-row { border-top: 0; }
+.asset-list > section:last-child > .fold:last-child > div > .line { border-bottom: 0; }
+.overview__made .fold > div > .lines > .line:first-child, .hero__rest .fold > div > .lines > .line:first-child { border-top: 0; }
+.fold + .switch--row, .fold + .line { border-top: 1px solid var(--line); }
+.entry { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.4s var(--ease-soft), opacity 0.3s ease; }
+.entry > div { min-height: 0; overflow: hidden; }
+.entry + .entry > div > .line { border-top: 1px solid var(--line); }
+.entry--leaving { grid-template-rows: 0fr; opacity: 0; }
+.area-chart__tick { animation: fade-in 0.4s ease backwards; }
+@media (min-width: 1100px) { .overview__made > .fold--open:has(.lines) { flex: 1; } }
+@media (max-width: 379px) { .hero__rest .card__header { padding-left: 12px; } .hero__rest .card__header .segmented__item { padding: 0 7px; } }
+@media (max-width: 339px) { .hero__rest .card__title { font-size: 16px; white-space: nowrap; } .hero__rest .card__header { gap: 4px; padding-right: 2px; } .hero__rest .card__header .segmented__item { padding: 0 6px; font-size: 13px; } }
+@media (min-width: 1100px) { .changes > .line { min-height: 36px; padding-block: 3px; } .changes .line__main { display: flex; align-items: baseline; gap: 10px; } }

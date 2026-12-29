@@ -120,6 +120,10 @@ Planning documents are kept outside this repo. If they are available in the sess
 - Saved per device in `localStorage`: `wm.theme`, `wm.privacy`, `wm.look`. An unknown or missing value falls back to the default, so old copies keep working.
 - Under 1100 px an asset is its own screen; from 1100 px it opens beside the list. The addresses are the same.
 - Things open, close and change colour gradually, and everything respects `prefers-reduced-motion`.
+- The two ends of the gradient (`--h1`, `--h2`, then `--tail-1`, `--tail-2` down the page) stand far apart. White text stands on `--h1` and `--h2`, so neither is lighter than the chosen colour.
+- What has a bar can be pulled by it: `ui/drag.ts` is the one place for a finger or a mouse that moves something, `ui/Overlay.tsx` uses it for the sheets.
+- Under 1100 px the four screens of the tab bar are pulled left and right (`ui/useScreenSwipe.ts`). The next screen is drawn beside this one, so `AppShell` takes its screens as a function of the address, and `<Routes>` gets that `location`. Nothing happens from the edges of the screen (they mean "back" on a phone), on the chart, in fields and in what scrolls sideways.
+- Deleting an entry asks nothing: "Undo" stands for 7 seconds. A deleted row cannot be reopened, so undo writes the same entry as a new one.
 
 ## Formats (UI is English only)
 

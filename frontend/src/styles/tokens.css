@@ -62,8 +62,12 @@
   --overlay: #00000099;
 
   /* From the card */
-  --h1: color-mix(in srgb, color-mix(in srgb, var(--H) 84%, #0b0d14) var(--dark), var(--H));
-  --h2: color-mix(in srgb, color-mix(in srgb, var(--H) 52%, #0b0d14) var(--dark), color-mix(in srgb, var(--H) 66%, #0b1230));
+  /* The two ends of the gradient stand far apart. Light: deep above, the colour itself below and then nearly white.
+     Dark: the colour above, nearly black below. White text stands on both, so neither is lighter than the colour. */
+  --h1: color-mix(in srgb, color-mix(in srgb, var(--H) 76%, #0b0d14) var(--dark), color-mix(in srgb, var(--H) 44%, #0a1440));
+  --h2: color-mix(in srgb, color-mix(in srgb, var(--H) 13%, #0b0d14) var(--dark), var(--H));
+  --tail-1: calc(52% + var(--dark) * 0.36);
+  --tail-2: calc(16% + var(--dark) * 0.54);
   --grad: linear-gradient(160deg, var(--h1), var(--h2));
   --accent: color-mix(in srgb, color-mix(in srgb, var(--H) 48%, #fff) var(--dark), color-mix(in srgb, var(--H) 92%, #000));
   --accent-soft: color-mix(in srgb, color-mix(in srgb, var(--H) 24%, #17171a) var(--dark), color-mix(in srgb, var(--H) 14%, #fff));

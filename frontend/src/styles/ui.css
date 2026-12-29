@@ -942,7 +942,6 @@ dl + .line {
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding-bottom: env(safe-area-inset-bottom);
   animation: sheet-in 0.46s var(--ease-soft) backwards;
-  transition: transform var(--dur-base) var(--ease-out);
 }
 .overlay--closing {
   pointer-events: none;
@@ -959,9 +958,27 @@ dl + .line {
 .overlay__handle {
   display: flex;
   justify-content: center;
-  padding: 9px 0 6px;
+  padding: 10px 0 7px;
+}
+/* The bar and the whole title row can be pulled. */
+.overlay--sheet .overlay__handle,
+.overlay--sheet .overlay__header {
   touch-action: none;
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.overlay--sheet .overlay__handle:active,
+.overlay--sheet .overlay__header:active {
+  cursor: grabbing;
+}
+/* Pulled up a little, the sheet does not come off the edge. */
+.overlay--sheet .overlay__panel::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 40px;
+  background: var(--surface-1);
 }
 .overlay__handle span {
   width: 40px;
