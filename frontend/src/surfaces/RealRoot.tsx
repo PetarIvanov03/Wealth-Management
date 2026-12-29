@@ -20,7 +20,7 @@ import { Overview } from '../screens/Overview';
 import { Settings } from '../screens/Settings';
 import { SurfaceProvider, type Surface } from '../screens/shared';
 import { CountUpProvider } from '../ui/AnimatedNumber';
-import { AppShell } from '../ui/AppShell';
+import { AppShell, type AppShellChildren } from '../ui/AppShell';
 import { Callout, Skeleton } from '../ui/components';
 import { useToast } from '../ui/Toast';
 
@@ -104,7 +104,7 @@ function UnlockedApp() {
     [],
   );
 
-  const shell = (children: React.ReactNode) => (
+  const shell = (children: AppShellChildren) => (
     <AppShell basePath="" user={info ? { username: info.username, role: info.role } : null} onLock={lock} onLogout={() => void signOut()} onAdd={() => surface.openEntry()}>
       {children}
     </AppShell>
@@ -117,8 +117,8 @@ function UnlockedApp() {
       <PortfolioProvider key={epoch} autoSnapshot onSnapshotError={(m) => toast.show({ message: m, tone: 'danger' })}>
         <CountUpProvider key={epoch}>
           <SurfaceProvider value={surface}>
-            {shell(
-              <Routes>
+            {shell((location) => (
+              <Routes location={location}>
                 <Route index element={<Overview />} />
                 <Route path="assets" element={<Assets />} />
                 <Route path="assets/:id" element={<Assets />} />
@@ -129,8 +129,8 @@ function UnlockedApp() {
                 <Route path="admin/*" element={info?.role === 'admin' ? <Admin /> : <Navigate to="/" replace />} />
                 <Route path="recover" element={<Navigate to="/" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>,
-            )}
+              </Routes>
+            ))}
             <EntrySheet open={entrySheet.open} assetId={entrySheet.assetId} entry={entrySheet.entry} onClose={() => setEntrySheet((s) => ({ ...s, open: false }))} />
             <AssetSheet open={assetSheet.open} asset={assetSheet.asset} onClose={() => setAssetSheet((s) => ({ ...s, open: false }))} />
           </SurfaceProvider>
@@ -139,4 +139,3 @@ function UnlockedApp() {
     </DataSourceProvider>
   );
 }
-

@@ -1,10 +1,11 @@
 import { ChartPie, Inbox, Plus, RefreshCw, Search, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { usePortfolio } from '../app/PortfolioContext';
+import { useDataSource } from '../data/DataSourceContext';
 import { CATEGORIES, type Asset, type Category } from '../data/types';
 import { Money } from '../ui/AnimatedNumber';
-import { Button, Card, EmptyState, ResultBadge, RowContent, SegmentedControl, sourceName } from '../ui/components';
+import { Button, Card, EmptyState, Fold, ResultBadge, RowContent, SegmentedControl, sourceName } from '../ui/components';
 import { formatQuantity, formatTime, MASK } from '../ui/format';
 import { useMoney, usePreferences } from '../ui/preferences';
 import { DESKTOP_QUERY, useMediaQuery } from '../ui/useMediaQuery';
@@ -50,11 +51,18 @@ export function Assets() {
 
 const sorted = (assets: Asset[]) => [...assets].sort((a, b) => a.sortOrder - b.sortOrder);
 
+/** The search and the filter outlive the visit to an asset, but not a lock: the key is the unlocked data source itself. */
+const keptFor = new WeakMap<object, { query: string; filter: Filter }>();
+
 function AssetList({ chosen, table }: { chosen: Chosen | null; table: boolean }) {
   const { data, portfolio, typeOf, byId, refreshing, refreshPrices } = usePortfolio();
   const surface = useSurface();
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const ds = useDataSource();
+  const [query, setQuery] = useState(() => keptFor.get(ds)?.query ?? '');
+  const [filter, setFilter] = useState<Filter>(() => keptFor.get(ds)?.filter ?? 'all');
+  useEffect(() => {
+    keptFor.set(ds, { query, filter });
+  }, [ds, query, filter]);
   const p = portfolio!;
 
   // Names are encrypted server-side, so search and sort happen here, in the browser.
@@ -92,8 +100,13 @@ function AssetList({ chosen, table }: { chosen: Chosen | null; table: boolean })
         />
       </div>
 
-      <div className="fade-in" key={filter}>
-        {sections.length + groups.length === 0 ? (
+      <div className={table ? 'fade-in' : 'asset-list'} key={table ? filter : 'list'}>
+        {!table && data!.assets.length > 0 && (
+          <Fold open={sections.length + groups.length === 0}>
+            <p className="nothing">{q ? 'Nothing has this name.' : filter === 'archived' ? 'Nothing is archived.' : 'Nothing here yet.'}</p>
+          </Fold>
+        )}
+        {sections.length + groups.length === 0 && (table || data!.assets.length === 0) ? (
           data!.assets.length === 0 ? (
             <EmptyState icon={Inbox} title="No assets yet" action={<Button variant="primary" onClick={() => surface.openAsset()}>Add your first asset</Button>}>
               Add your first asset or import your data.
@@ -105,36 +118,47 @@ function AssetList({ chosen, table }: { chosen: Chosen | null; table: boolean })
           <AssetTable groups={groups} sections={sections} chosen={chosen} />
         ) : (
           <>
-            {groups.length > 0 && <h2 className="section-row">Groups</h2>}
-            {groups.map((g) => {
+            <Fold open={groups.length > 0}>
+              <h2 className="section-row">Groups</h2>
+            </Fold>
+            {data!.groups.filter((g) => p.groups.has(g.id)).map((g) => {
               const gv = p.groups.get(g.id)!;
               return (
-                <Link key={g.id} to={`${surface.base}/groups/${g.id}`} className="line line--link">
-                  <RowContent
-                    start={
-                      <span className="tile" aria-hidden="true">
-                        <ChartPie size={19} strokeWidth={1.9} />
-                      </span>
-                    }
-                    name={g.name}
-                    value={<Money value={gv.value} flash={false} />}
-                    note={`${gv.members.length} assets${byId.account(g.accountId) ? ` · ${byId.account(g.accountId)!.name}` : ''}`}
-                    valueNote={gv.invested > 0 && <ResultBadge value={gv.result} percent={gv.resultPct} />}
-                  />
-                </Link>
+                <Fold key={g.id} open={groups.includes(g)}>
+                  <Link to={`${surface.base}/groups/${g.id}`} className="line line--link">
+                    <RowContent
+                      start={
+                        <span className="tile" aria-hidden="true">
+                          <ChartPie size={19} strokeWidth={1.9} />
+                        </span>
+                      }
+                      name={g.name}
+                      value={<Money value={gv.value} flash={false} />}
+                      note={`${gv.members.length} assets${byId.account(g.accountId) ? ` · ${byId.account(g.accountId)!.name}` : ''}`}
+                      valueNote={gv.invested > 0 && <ResultBadge value={gv.result} percent={gv.resultPct} />}
+                    />
+                  </Link>
+                </Fold>
               );
             })}
-            {sections.map((s) => (
+            {CATEGORIES.map((c) => sections.find((s) => s.category === c) ?? { category: c, assets: [] as Asset[], sum: 0 }).map((s) => (
               <section key={s.category} aria-labelledby={`sec-${s.category}`}>
-                <h2 id={`sec-${s.category}`} className="section-row">
-                  {CATEGORY_NAMES[s.category]}
-                  <span className="num">
-                    <Money value={s.sum} flash={false} />
-                  </span>
-                </h2>
-                {s.assets.map((a) => (
-                  <AssetRow key={a.id} asset={a} />
-                ))}
+                <Fold open={s.assets.length > 0}>
+                  <h2 id={`sec-${s.category}`} className="section-row">
+                    {CATEGORY_NAMES[s.category]}
+                    <span className="num">
+                      <Money value={s.sum} flash={false} />
+                    </span>
+                  </h2>
+                </Fold>
+                {sorted(data!.assets)
+                  .filter((a) => p.assets.get(a.id)?.category === s.category)
+                  .sort((a, b) => (typeOf(a)?.sortOrder ?? 0) - (typeOf(b)?.sortOrder ?? 0))
+                  .map((a) => (
+                    <Fold key={a.id} open={s.assets.includes(a)}>
+                      <AssetRow asset={a} />
+                    </Fold>
+                  ))}
               </section>
             ))}
           </>
@@ -201,8 +225,18 @@ function AssetTable({ groups, sections, chosen }: { groups: { id: string; name: 
   const problemOf = usePriceProblem();
   const p = portfolio!;
   const open = (to: string) => navigate(to, { replace: true });
+  // The list is one stop for Tab; inside it the arrows move the choice.
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTableElement>) => {
+    const links = [...e.currentTarget.querySelectorAll<HTMLAnchorElement>('a')];
+    const i = links.indexOf(e.target as HTMLAnchorElement);
+    const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: links.length - 1 }[e.key];
+    if (i < 0 || next == null) return;
+    e.preventDefault();
+    links[next]?.focus();
+    links[next]?.click();
+  };
   return (
-    <table className="asset-table">
+    <table className="asset-table" onKeyDown={onKeyDown}>
       <thead>
         <tr>
           <th scope="col">Asset</th>
@@ -231,7 +265,7 @@ function AssetTable({ groups, sections, chosen }: { groups: { id: string; name: 
           return (
             <tr key={g.id} className="asset-table__row" aria-selected={chosen?.id === g.id} onClick={() => open(to)}>
               <td>
-                <Link to={to} replace className="asset-table__name">
+                <Link to={to} replace tabIndex={chosen?.id === g.id ? 0 : -1} className="asset-table__name">
                   <ChartPie size={18} strokeWidth={1.9} aria-hidden="true" />
                   <span>{g.name}</span>
                 </Link>
@@ -264,7 +298,7 @@ function AssetTable({ groups, sections, chosen }: { groups: { id: string; name: 
             return (
               <tr key={a.id} className="asset-table__row" aria-selected={chosen?.id === a.id} onClick={() => open(to)}>
                 <td>
-                  <Link to={to} replace className={`asset-table__name${s.category === 'liability' ? ' asset-table__name--negative' : ''}`}>
+                  <Link to={to} replace tabIndex={chosen?.id === a.id ? 0 : -1} className={`asset-table__name${s.category === 'liability' ? ' asset-table__name--negative' : ''}`}>
                     <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
                     <span title={a.payload.name}>{a.payload.name}</span>
                     {problem && (

@@ -1,8 +1,9 @@
 import { ChartLine, ChevronLeft, Eye, EyeOff, LayoutDashboard, Lock, LogOut, Plus, Settings, Shield, Wallet, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation, type Location } from 'react-router';
 import { Button } from './components';
 import { usePreferences } from './preferences';
+import { useScreenSwipe, type Neighbour } from './useScreenSwipe';
 import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery';
 
 interface NavItem {
@@ -23,11 +24,14 @@ export interface ShellUser {
 export function Backdrop() {
   return (
     <div className="backdrop" aria-hidden="true">
-      <span className="backdrop__value" />
       <span className="backdrop__plain" />
+      <span className="backdrop__value" />
     </div>
   );
 }
+
+/** The screens, drawn for any address: while a finger pulls, the next one stands beside this one. */
+export type AppShellChildren = ReactNode | ((location: Location) => ReactNode);
 
 /**
  * App shell (ui-design.md §3). Desktop: side menu with "Add entry" and a title row.
@@ -49,7 +53,7 @@ export function AppShell({
   onLock?: () => void;
   onLogout?: () => void;
   onAdd?: () => void;
-  children: ReactNode;
+  children: AppShellChildren;
 }) {
   const { privacy, togglePrivacy } = usePreferences();
   const desktop = useMediaQuery(DESKTOP_QUERY);
@@ -61,9 +65,19 @@ export function AppShell({
   const detail = /^\/(assets|groups)\/./.test(path);
   // On a wide screen an asset opens beside the list, so choosing one is not a new screen.
   const screen = desktop && inAssets ? '/assets' : path;
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  // Back from an asset the list stands where it was left; every other screen starts at its top.
+  const places = useRef(new Map<string, number>());
+  const before = useRef(screen);
+  const placeOf = (to: string, from: string) => (from.startsWith(`${to}/`) || (to === '/assets' && from.startsWith('/groups/')) ? (places.current.get(to) ?? 0) : 0);
+  useLayoutEffect(() => {
+    window.scrollTo(0, placeOf(screen, before.current));
+    before.current = screen;
+    const onScroll = () => places.current.set(screen, window.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [screen]);
+  // Safari shows :active only when somebody listens for touches.
+  useEffect(() => document.addEventListener('touchstart', () => {}, { passive: true }), []);
 
   const items: NavItem[] = [
     { to: p('/'), label: 'Overview', icon: LayoutDashboard },
@@ -78,11 +92,31 @@ export function AppShell({
 
   // A new screen comes from the side you go to.
   const place = active * 10 + (screen === path && (detail || /^\/(import|admin)/.test(path)) ? 1 : 0);
-  const last = useRef({ screen, place, from: 1 });
-  if (last.current.screen !== screen) last.current = { screen, place, from: place < last.current.place ? -1 : 1 };
+  const last = useRef({ screen, place, from: 1, still: false });
+  // The screen the finger is pulling in. Once it has arrived it is `screen` itself, with the same key, so it is never drawn twice.
+  const [side, setSide] = useState<Neighbour | null>(null);
+  if (last.current.screen !== screen) last.current = { screen, place, from: place < last.current.place ? -1 : 1, still: side?.screen === screen };
 
   const back = !desktop && detail ? { to: p('/assets'), label: 'Assets' } : path.startsWith('/import') || (!desktop && path.startsWith('/admin')) ? { to: p('/settings'), label: 'Settings' } : null;
-  const startsWithValue = path === '/' || path.startsWith('/history') || (!desktop && detail);
+  const valueOn = (at: string) => at === '/' || at.startsWith('/history') || (!desktop && /^\/(assets|groups)\/./.test(at));
+  const startsWithValue = valueOn(path);
+  const slot = (i: number) => (i > 1 ? i + 1 : i);
+
+  const tabs = ['/', '/assets', '/history', '/settings'];
+  const swipe = useScreenSwipe({
+    enabled: !desktop && typeof children === 'function',
+    screen,
+    side,
+    setSide,
+    slot: slot(active),
+    value: startsWithValue,
+    neighbour: (dir) => {
+      const at = tabs.indexOf(path);
+      const to = back ? (dir < 0 ? back.to.slice(basePath.length) : undefined) : at < 0 ? undefined : tabs[at + dir];
+      return to == null ? null : { screen: to, to: p(to), dir, slot: slot(tabs.indexOf(to)), value: valueOn(to), scroll: placeOf(to, screen) };
+    },
+  });
+  const panes = side && side.screen !== screen ? [{ screen, side: false }, { screen: side.screen, side: true }] : [{ screen, side: false }];
   const PrivacyIcon = privacy ? EyeOff : Eye;
 
   const tab = (item: NavItem) => (
@@ -93,7 +127,7 @@ export function AppShell({
   );
 
   return (
-    <div className={`shell${demo ? ' shell--demo' : ''}`} data-value={startsWithValue}>
+    <div ref={swipe.shell} className={`shell${demo ? ' shell--demo' : ''}`} data-value={startsWithValue}>
       <Backdrop />
       {demo && (
         <div className="demo-banner" role="status">
@@ -145,8 +179,9 @@ export function AppShell({
               {back.label}
             </Link>
           ) : (
-            (menu[menuActive]?.label ?? 'Wealth Management')
+            <span className="topbar__name" key={menuActive}>{menu[menuActive]?.label ?? 'Wealth Management'}</span>
           )}
+          <span id="topbar-value" />
         </h1>
         <button type="button" className="icon-button" aria-label={privacy ? 'Show amounts' : 'Hide amounts'} aria-pressed={privacy} onClick={togglePrivacy}>
           <PrivacyIcon size={21} strokeWidth={1.9} aria-hidden="true" />
@@ -158,12 +193,21 @@ export function AppShell({
         )}
       </header>
 
-      <main className="content" id="main" key={screen} style={{ '--from': `${last.current.from * 16}px` } as React.CSSProperties}>
-        {children}
-      </main>
+      {panes.map((pane) => (
+        <main
+          key={pane.screen}
+          id={pane.side ? undefined : 'main'}
+          ref={pane.side ? swipe.side : swipe.main}
+          className={`content${pane.side ? ' content--side' : ''}${pane.side || last.current.still ? ' content--still' : ''}`}
+          inert={pane.side}
+          style={{ '--from': `${last.current.from * 16}px` } as React.CSSProperties}
+        >
+          {typeof children === 'function' ? children(pane.side ? { ...location, pathname: side!.to, search: '', hash: '' } : location) : children}
+        </main>
+      ))}
 
       <nav className="tabbar" aria-label="Main">
-        {active >= 0 && <span className="tabbar__line" aria-hidden="true" style={{ '--tab-index': active > 1 ? active + 1 : active } as React.CSSProperties} />}
+        {active >= 0 && <span ref={swipe.line} className="tabbar__line" aria-hidden="true" style={{ '--tab-index': slot(active) } as React.CSSProperties} />}
         {items.slice(0, 2).map(tab)}
         <button type="button" className="plus" aria-label="Add entry" onClick={onAdd} disabled={!onAdd}>
           <span>

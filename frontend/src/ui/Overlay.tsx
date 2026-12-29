@@ -2,18 +2,18 @@ import { X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './components';
+import { goesOn, listenDrag, rubber } from './drag';
 import { MOBILE_QUERY, useMediaQuery } from './useMediaQuery';
 import { useReducedMotion } from './useReducedMotion';
 
 /** As long as the closing animations in ui.css. */
 const EXIT_MS = { sheet: 460, dialog: 380 };
-const SWIPE_CLOSE_PX = 96;
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Dialog on desktop and tablet (centered, 520 px), bottom sheet on mobile
- * (drag handle, swipe down to close). Esc closes, focus is trapped inside and
+ * (pull it down to close). Esc closes, focus is trapped inside and
  * restored on close, the scrim closes on click.
  */
 export function Overlay({
@@ -52,14 +52,15 @@ export function Overlay({
   }, [open, mounted, reduced, kind]);
   const closing = !open && mounted;
 
-  // Swipe down on the sheet's handle to close.
-  const [drag, setDrag] = useState(0);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setDrag(0);
     restoreRef.current = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const first = panel?.querySelector<HTMLElement>('[autofocus], ' + FOCUSABLE);
@@ -95,27 +96,53 @@ export function Overlay({
     [onClose],
   );
 
-  const dragStart = useRef<number | null>(null);
-  const onPointerDown = (e: React.PointerEvent) => {
-    dragStart.current = e.clientY;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (dragStart.current != null) setDrag(Math.max(0, e.clientY - dragStart.current));
-  };
-  const onPointerUp = () => {
-    if (dragStart.current == null) return;
-    dragStart.current = null;
-    // Closing goes on from where the finger left the sheet.
-    if (drag > SWIPE_CLOSE_PX) onClose();
-    else setDrag(0);
-  };
+  // The sheet follows the finger: by the bar and the title always, by its contents when they are scrolled to the top.
+  const scrimRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    const scrim = scrimRef.current;
+    if (!open || kind !== 'sheet' || !panel || !scrim) return;
+    const put = (y: number, ms: number) => {
+      const t = ms ? `${ms}ms var(--ease-soft)` : '0s';
+      panel.style.transition = `transform ${t}`;
+      scrim.style.transition = `opacity ${t}`;
+      panel.style.transform = y ? `translateY(${y}px)` : '';
+      scrim.style.opacity = y > 0 ? String(1 - (y / panel.offsetHeight) * 0.9) : '';
+    };
+    put(0, 0);
+    panel.style.animationDuration = '';
+    const bar = (t: Element) => !!t.closest('.overlay__handle, .overlay__header');
+    const off = listenDrag(
+      panel,
+      {
+        claim: (dx, dy, target) => {
+          if (Math.abs(dy) <= Math.abs(dx)) return false;
+          if (bar(target)) return true;
+          if (dy < 0 || target.closest('input[type=range]')) return false;
+          for (let e: Element | null = target; e && e !== panel; e = e.parentElement) if (e.scrollTop > 0) return false;
+          return true;
+        },
+        move: (_, dy) => put(dy > 0 ? dy : rubber(dy, 28), 0),
+        end: (_, dy, __, vy, cancelled) => {
+          if (!cancelled && goesOn(dy, vy, panel.offsetHeight, 0.3)) {
+            // Closing goes on from where the finger left the sheet.
+            panel.style.animationDuration = `${Math.round(EXIT_MS.sheet * Math.max(0.5, 1 - dy / panel.offsetHeight))}ms`;
+            onCloseRef.current();
+          } else {
+            put(0, reduced ? 0 : 320);
+          }
+        },
+      },
+      bar,
+    );
+    return off;
+  }, [open, kind, reduced]);
 
   if (!open && !mounted) return null;
 
   return createPortal(
     <div className={`overlay overlay--${kind}${closing ? ' overlay--closing' : ''}`} onKeyDown={onKeyDown}>
-      <div className="overlay__scrim" onClick={onClose} aria-hidden="true" />
+      <div ref={scrimRef} className="overlay__scrim" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
         className="overlay__panel"
@@ -123,20 +150,10 @@ export function Overlay({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={{
-          ...(kind === 'dialog' ? { maxWidth: `${width}px` } : {}),
-          ...(drag ? { transform: `translateY(${drag}px)`, ...(dragStart.current != null ? { transition: 'none' } : {}) } : {}),
-        }}
+        style={kind === 'dialog' ? { maxWidth: `${width}px` } : undefined}
       >
         {kind === 'sheet' && (
-          <div
-            className="overlay__handle"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            aria-hidden="true"
-          >
+          <div className="overlay__handle" aria-hidden="true">
             <span />
           </div>
         )}

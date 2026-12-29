@@ -47,6 +47,23 @@ export function changeSince(points: MonthPoint[], index: number): { amount: numb
   return null;
 }
 
+/**
+ * What each asset did since the last snapshot, the largest first. Together they are `changeSince` for this month: an asset that
+ * is gone counts with what it was worth then, and one left out of the total does not count at all.
+ */
+export function changesByAsset(snapshots: Snapshot[], portfolio: Portfolio): { month: IsoDate; parts: { assetId: string; amount: number }[] } | null {
+  const current = `${portfolio.asOf.slice(0, 7)}-01`;
+  const last = snapshots.filter((s) => s.snapshotMonth < current).sort((a, b) => a.snapshotMonth.localeCompare(b.snapshotMonth)).at(-1);
+  if (!last) return null;
+  const parts = [...new Set([...portfolio.assets.keys(), ...Object.keys(last.payload.byAsset)])].flatMap((assetId) => {
+    const v = portfolio.assets.get(assetId);
+    if (v && !v.includeInTotal) return [];
+    const amount = (v ? v.currentValue * v.sign : 0) - (last.payload.byAsset[assetId] ?? 0);
+    return Math.abs(amount) < 0.005 ? [] : [{ assetId, amount }];
+  });
+  return { month: last.snapshotMonth, parts: parts.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)) };
+}
+
 /** Every month from `from` to `to` (YYYY-MM-01), so missing months show as gaps. */
 export function monthRange(from: string, to: string): string[] {
   const out: string[] = [];
