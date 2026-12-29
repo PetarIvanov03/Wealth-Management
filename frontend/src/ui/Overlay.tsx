@@ -3,18 +3,21 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { createPortal } from 'react-dom';
 import { Button } from './components';
 import { goesOn, listenDrag, rubber } from './drag';
-import { MOBILE_QUERY, useMediaQuery } from './useMediaQuery';
+import { useBackCloses } from './useBackCloses';
+import { focusesFields, MOBILE_QUERY, useMediaQuery } from './useMediaQuery';
 import { useReducedMotion } from './useReducedMotion';
 
 /** As long as the closing animations in ui.css. */
 const EXIT_MS = { sheet: 460, dialog: 380 };
 
+const FIELD = 'input:not([disabled], [type=date], [type=checkbox], [type=file]), textarea:not([disabled])';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Dialog on desktop and tablet (centered, 520 px), bottom sheet on mobile
- * (pull it down to close). Esc closes, focus is trapped inside and
- * restored on close, the scrim closes on click.
+ * (pull it down to close). Esc and Back close it, focus is trapped inside and
+ * restored on close, the scrim closes on click. With a mouse the first field is
+ * ready to type; on a phone nothing is chosen, so the keyboard stays closed.
  */
 export function Overlay({
   open,
@@ -51,6 +54,7 @@ export function Overlay({
     return () => window.clearTimeout(t);
   }, [open, mounted, reduced, kind]);
   const closing = !open && mounted;
+  useBackCloses(open, onClose);
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -63,8 +67,8 @@ export function Overlay({
     if (!open) return;
     restoreRef.current = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
-    const first = panel?.querySelector<HTMLElement>('[autofocus], ' + FOCUSABLE);
-    (first ?? panel)?.focus();
+    const first = focusesFields() ? (panel?.querySelector<HTMLElement>(FIELD) ?? panel?.querySelector<HTMLElement>(FOCUSABLE)) : null;
+    (first ?? panel)?.focus({ preventScroll: true });
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -85,7 +89,7 @@ export function Overlay({
       if (items.length === 0) return;
       const first = items[0]!;
       const last = items[items.length - 1]!;
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -138,6 +142,10 @@ export function Overlay({
     return off;
   }, [open, kind, reduced]);
 
+  // What is inside often goes away together with `open`; it stays in sight until the panel has left.
+  const shown = useRef({ title, children, footer });
+  if (open) shown.current = { title, children, footer };
+
   if (!open && !mounted) return null;
 
   return createPortal(
@@ -157,14 +165,14 @@ export function Overlay({
             <span />
           </div>
         )}
-        <header className="overlay__header">
+        <div className="overlay__header">
           <h2 id={titleId} className="overlay__title">
-            {title}
+            {shown.current.title}
           </h2>
           <Button variant="ghost" iconOnly icon={X} aria-label="Close" onClick={onClose} />
-        </header>
-        <div className="overlay__body">{children}</div>
-        {footer && <footer className="overlay__footer">{footer}</footer>}
+        </div>
+        <div className="overlay__body">{shown.current.children}</div>
+        {shown.current.footer && <footer className="overlay__footer">{shown.current.footer}</footer>}
       </div>
     </div>,
     document.body,

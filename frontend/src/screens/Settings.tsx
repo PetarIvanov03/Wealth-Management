@@ -11,10 +11,10 @@ import { updateUserKeys } from '../data/supabase/keys';
 import type { Account } from '../data/types';
 import { CURRENCIES, parseNumber } from '../domain/forms';
 import { Appearance } from '../ui/Appearance';
-import { Button, Callout, Card, Fold, Input, Select } from '../ui/components';
+import { Button, Callout, Card, focusFirstError, Fold, Input, Select } from '../ui/components';
 import { formatDateLong, formatMoney } from '../ui/format';
 import { ConfirmDialog, Overlay } from '../ui/Overlay';
-import { ReportLink } from '../ui/ReportLink';
+import { ReportLink, Version } from '../ui/ReportLink';
 import { useToast } from '../ui/Toast';
 import { ChangePasswordForm, CopyBlock, StrengthMeter } from './access/AccessScreens';
 
@@ -60,6 +60,7 @@ export function Settings() {
             Signed in as <strong>{info?.username}</strong> ({info?.role}). <Link to="/demo">Open the demo</Link>
           </p>
           <ReportLink />
+          <Version />
         </div>
       </Card>
     </div>
@@ -121,6 +122,7 @@ function Security() {
     if (!c.ok) errs.next = c.message ?? 'Too short';
     if (again !== next) errs.again = 'The passphrases do not match';
     setErrors(errs);
+    if (Object.keys(errs).length) focusFirstError();
     if (Object.keys(errs).length || !keys || !info) return;
     setBusy(true);
     try {
@@ -131,6 +133,7 @@ function Security() {
       close();
     } catch (err) {
       setErrors(err instanceof WrongPassphraseError ? { cur: 'Wrong passphrase' } : err instanceof WeakPassphraseError ? { next: err.message } : { form: String(err) });
+      focusFirstError();
     } finally {
       setBusy(false);
     }
@@ -138,7 +141,10 @@ function Security() {
 
   const submitRecovery = async (e: FormEvent) => {
     e.preventDefault();
-    if (!keys || !info || !cur) return setErrors({ cur: 'Required' });
+    if (!keys || !info || !cur) {
+      setErrors({ cur: 'Required' });
+      return focusFirstError();
+    }
     setBusy(true);
     try {
       const r = await newRecoveryCode(keys, cur);
@@ -148,6 +154,7 @@ function Security() {
       setCur('');
     } catch (err) {
       setErrors(err instanceof WrongPassphraseError ? { cur: 'Wrong passphrase' } : { form: String(err) });
+      focusFirstError();
     } finally {
       setBusy(false);
     }
@@ -162,7 +169,7 @@ function Security() {
 
       <Overlay open={open === 'passphrase'} onClose={close} title="Change passphrase" variant="dialog">
         <form className="access__form" onSubmit={(e) => void submitPassphrase(e)} noValidate>
-          <Input label="Current passphrase" type="password" value={cur} onChange={(e) => setCur(e.target.value)} error={errors.cur} autoComplete="current-password" autoFocus />
+          <Input label="Current passphrase" type="password" value={cur} onChange={(e) => setCur(e.target.value)} error={errors.cur} autoComplete="current-password" />
           <Input label="New passphrase" type="password" value={next} onChange={(e) => setNext(e.target.value)} error={errors.next} autoComplete="new-password" />
           <StrengthMeter value={next} />
           <Input label="New passphrase again" type="password" value={again} onChange={(e) => setAgain(e.target.value)} error={errors.again} autoComplete="new-password" />
@@ -185,7 +192,7 @@ function Security() {
           </div>
         ) : (
           <form className="access__form" onSubmit={(e) => void submitRecovery(e)} noValidate>
-            <Input label="Passphrase" type="password" value={cur} onChange={(e) => setCur(e.target.value)} error={errors.cur} autoComplete="current-password" autoFocus />
+            <Input label="Passphrase" type="password" value={cur} onChange={(e) => setCur(e.target.value)} error={errors.cur} autoComplete="current-password" />
             {errors.form && <Callout tone="danger">{errors.form}</Callout>}
             <Button type="submit" variant="primary" loading={busy}>
               Create a new recovery code
@@ -258,7 +265,7 @@ function ManualPrices() {
     e.preventDefault();
     if (!form) return;
     const p = parseNumber(form.price);
-    if (!form.apiSymbol.trim() || p == null || Number.isNaN(p) || p <= 0) return setError('Enter a symbol and a price above 0');
+    if (!form.apiSymbol.trim() || p == null || Number.isNaN(p) || p <= 0) return setError('Enter a symbol and a price above 0'), focusFirstError();
     await ds.manualPrices.upsert({ apiSymbol: form.apiSymbol.trim().toUpperCase(), price: p, currency: form.currency });
     setForm(null);
     setError(null);
@@ -336,7 +343,7 @@ function Accounts() {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!edit) return;
-    if (!edit.name.trim()) return setError('Required');
+    if (!edit.name.trim()) return setError('Required'), focusFirstError();
     const value = { name: edit.name.trim(), kind: edit.kind };
     if (edit.id) await ds.accounts.update(edit.id, value);
     else await ds.accounts.create(value);
@@ -364,7 +371,7 @@ function Accounts() {
       <Overlay open={edit != null} onClose={() => setEdit(null)} title={edit?.id ? 'Rename account' : 'New account'} variant="dialog">
         {edit && (
           <form className="form-grid" onSubmit={(e) => void save(e)} noValidate>
-            <Input label="Name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} error={error ?? undefined} autoFocus />
+            <Input label="Name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} error={error ?? undefined} />
             <Select label="Kind" value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })}>
               {ACCOUNT_KINDS.map((k) => (
                 <option key={k}>{k}</option>

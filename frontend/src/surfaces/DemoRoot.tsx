@@ -12,12 +12,13 @@ import { EntrySheet } from '../screens/EntrySheet';
 import { History } from '../screens/History';
 import { Overview } from '../screens/Overview';
 import { SurfaceProvider, type Surface } from '../screens/shared';
+import type { SheetState } from '../screens/useDraft';
 import { Appearance } from '../ui/Appearance';
 import { AppShell } from '../ui/AppShell';
 import { CountUpProvider } from '../ui/AnimatedNumber';
 import { Callout, Card, Skeleton } from '../ui/components';
 import { formatDate } from '../ui/format';
-import { ReportLink } from '../ui/ReportLink';
+import { ReportLink, Version } from '../ui/ReportLink';
 
 // Component gallery for development only; not part of production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import('../ui/UiGallery')) : null;
@@ -69,8 +70,8 @@ export function DemoRoot() {
 }
 
 function DemoApp() {
-  const [entrySheet, setEntrySheet] = useState<{ open: boolean; assetId?: string; entry?: Entry }>({ open: false });
-  const [assetSheet, setAssetSheet] = useState<{ open: boolean; asset?: Asset }>({ open: false });
+  const [entrySheet, setEntrySheet] = useState<SheetState & { assetId?: string; entry?: Entry }>({ open: false });
+  const [assetSheet, setAssetSheet] = useState<SheetState & { asset?: Asset }>({ open: false });
   const surface = useMemo<Surface>(
     () => ({
       base: '/demo',
@@ -106,8 +107,8 @@ function DemoApp() {
           </Routes>
         )}
       </AppShell>
-      <EntrySheet open={entrySheet.open} assetId={entrySheet.assetId} entry={entrySheet.entry} onClose={() => setEntrySheet((s) => ({ ...s, open: false }))} />
-      <AssetSheet open={assetSheet.open} asset={assetSheet.asset} onClose={() => setAssetSheet((s) => ({ ...s, open: false }))} />
+      <EntrySheet {...entrySheet} onClose={() => setEntrySheet((s) => ({ ...s, open: false }))} onReopen={() => setEntrySheet((s) => ({ ...s, open: true, resumed: true }))} />
+      <AssetSheet {...assetSheet} onClose={() => setAssetSheet((s) => ({ ...s, open: false }))} onReopen={() => setAssetSheet((s) => ({ ...s, open: true, resumed: true }))} />
     </SurfaceProvider>
   );
 }
@@ -120,6 +121,7 @@ function DemoSettings() {
         <p>Wealth Management demo. Every name, ticker and amount is made up, and prices are fixed demo values.</p>
         <p className="muted">Changes you make here live only in this tab and are lost on reload. The demo has no login, backup or import.</p>
         <ReportLink />
+        <Version />
       </Card>
     </div>
   );

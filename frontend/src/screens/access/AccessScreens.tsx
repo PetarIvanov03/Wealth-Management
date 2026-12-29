@@ -16,7 +16,8 @@ import { changeOwnPassword, MIN_LOGIN_PASSWORD_LENGTH, normalizeUsername, signIn
 import { isEncryptedBackup, restoreEncryptedBackup } from '../../data/supabase/backup';
 import { createUserKeys, updateUserKeys } from '../../data/supabase/keys';
 import { Backdrop, Logo } from '../../ui/AppShell';
-import { Button, Callout, Checkbox, Input } from '../../ui/components';
+import { Button, Callout, Checkbox, focusFirstError, Input } from '../../ui/components';
+import { focusesFields } from '../../ui/useMediaQuery';
 
 // Access screens (ui-design.md §4.1): the name on the field of colour, the form in one panel. No app shell.
 
@@ -52,7 +53,7 @@ function PasswordInput(props: { label: string; value: string; onChange: (v: stri
         onChange={(e) => props.onChange(e.target.value)}
         error={props.error}
         hint={props.hint}
-        autoFocus={props.autoFocus}
+        autoFocus={props.autoFocus && focusesFields()}
         autoComplete={props.autoComplete}
         spellCheck={false}
       />
@@ -137,7 +138,7 @@ export function Login() {
   return (
     <AccessLayout title="Sign in">
       <form className="access__form" onSubmit={(e) => void submit(e)} noValidate>
-        <Input label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus />
+        <Input label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={focusesFields()} />
         <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
         {error && <Callout tone="danger">{error}</Callout>}
         <Button type="submit" variant="primary" loading={busy}>
@@ -168,12 +169,14 @@ export function ChangePasswordForm({ forced, onDone }: { forced: boolean; onDone
     else if (next === current) errs.next = 'Choose a new password';
     if (again !== next) errs.again = 'The passwords do not match';
     setErrors(errs);
+    if (Object.keys(errs).length) focusFirstError();
     if (Object.keys(errs).length || !info) return;
     setBusy(true);
     // Confirm the current password before changing it.
     const wrong = await signIn(db, info.username, current);
     if (wrong) {
       setErrors({ current: wrong });
+      focusFirstError();
       setBusy(false);
       return;
     }
@@ -234,6 +237,7 @@ export function Setup() {
     if (again !== pass) errs.again = 'The passphrases do not match';
     if (!saved) errs.saved = 'Confirm that you saved it';
     setErrors(errs);
+    if (Object.keys(errs).length) focusFirstError();
     if (Object.keys(errs).length || !info) return;
     setBusy(true);
     try {
@@ -378,6 +382,7 @@ export function Unlock() {
     } catch (err) {
       setError(err instanceof WrongPassphraseError ? 'Wrong passphrase' : err instanceof Error ? err.message : String(err));
       setShake((s) => s + 1);
+      focusFirstError();
     } finally {
       setBusy(false);
     }
@@ -421,6 +426,7 @@ export function Recover() {
     if (!c.ok) errs.pass = c.message ?? 'Too short';
     if (again !== pass) errs.again = 'The passphrases do not match';
     setErrors(errs);
+    if (Object.keys(errs).length) focusFirstError();
     if (Object.keys(errs).length || !keys || !info) return;
     setBusy(true);
     try {
@@ -433,6 +439,7 @@ export function Recover() {
       if (err instanceof WrongRecoveryCodeError) setErrors({ code: 'Wrong recovery code' });
       else if (err instanceof WeakPassphraseError) setErrors({ pass: err.message });
       else setErrors({ form: err instanceof Error ? err.message : String(err) });
+      focusFirstError();
     } finally {
       setBusy(false);
     }
@@ -440,7 +447,7 @@ export function Recover() {
   return (
     <AccessLayout title="Use your recovery code" subtitle="Enter the recovery code you saved at setup, then choose a new passphrase. Your data stays as it is.">
       <form className="access__form" onSubmit={(e) => void submit(e)} noValidate>
-        <Input label="Recovery code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} error={errors.code} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX" className="mono-input" autoComplete="off" spellCheck={false} autoFocus />
+        <Input label="Recovery code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} error={errors.code} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX" className="mono-input" autoComplete="off" spellCheck={false} autoFocus={focusesFields()} />
         <PasswordInput label="New passphrase" value={pass} onChange={setPass} error={errors.pass} autoComplete="new-password" />
         <StrengthMeter value={pass} />
         <PasswordInput label="New passphrase again" value={again} onChange={setAgain} error={errors.again} autoComplete="new-password" />

@@ -8,7 +8,7 @@ import { Money } from '../ui/AnimatedNumber';
 import { Button, Card, EmptyState, Fold, ResultBadge, RowContent, SegmentedControl, sourceName } from '../ui/components';
 import { formatQuantity, formatTime, MASK } from '../ui/format';
 import { useMoney, usePreferences } from '../ui/preferences';
-import { DESKTOP_QUERY, useMediaQuery } from '../ui/useMediaQuery';
+import { SPLIT_QUERY, useMediaQuery, WIDE_QUERY } from '../ui/useMediaQuery';
 import { AssetDetail } from './AssetDetail';
 import { GroupDetail } from './GroupDetail';
 import { AssetTile, CATEGORY_NAMES, typeIcon, useSurface } from './shared';
@@ -20,23 +20,24 @@ interface Chosen {
 }
 
 /**
- * The list, an asset and a group: on a phone each is its own screen, on a computer the chosen one is open beside the
- * list. The addresses are the same.
+ * The list, an asset and a group. Where there is room the chosen one is open beside the list, otherwise each is its own
+ * screen; from a tablet up the list is a table. The addresses are the same.
  */
 export function Assets() {
   const { id } = useParams();
   const { pathname } = useLocation();
   const { base } = useSurface();
   const { data, portfolio } = usePortfolio();
-  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const wide = useMediaQuery(WIDE_QUERY);
+  const split = useMediaQuery(SPLIT_QUERY);
   if (!data || !portfolio) return null;
 
   const fromAddress: Chosen | null = id ? { kind: pathname.startsWith(`${base}/groups/`) ? 'group' : 'asset', id } : null;
   const firstAsset = CATEGORIES.flatMap((c) => sorted(data.assets).filter((a) => !a.isArchived && portfolio.assets.get(a.id)?.category === c))[0];
-  const chosen = fromAddress ?? (desktop && firstAsset ? { kind: 'asset' as const, id: firstAsset.id } : null);
+  const chosen = fromAddress ?? (split && firstAsset ? { kind: 'asset' as const, id: firstAsset.id } : null);
   const detail = chosen && (chosen.kind === 'group' ? <GroupDetail id={chosen.id} /> : <AssetDetail id={chosen.id} />);
 
-  if (!desktop) return detail ?? <AssetList chosen={null} table={false} />;
+  if (!split) return detail ?? <AssetList chosen={null} table={wide} />;
   return (
     <div className="split">
       <AssetList chosen={chosen} table />
@@ -81,7 +82,7 @@ function AssetList({ chosen, table }: { chosen: Chosen | null; table: boolean })
   const sources = [...new Set([...data!.quotes.values()].map((x) => sourceName(x.source)))];
 
   return (
-    <Card flush className={table ? undefined : 'page'}>
+    <Card flush className={table ? (chosen ? 'asset-panel' : 'asset-panel page') : 'page'}>
       <div className="toolbar">
         <label className="search">
           <Search size={19} strokeWidth={1.9} aria-hidden="true" />
@@ -224,8 +225,13 @@ function AssetTable({ groups, sections, chosen }: { groups: { id: string; name: 
   const navigate = useNavigate();
   const problemOf = usePriceProblem();
   const p = portfolio!;
-  const open = (to: string) => navigate(to, { replace: true });
-  // The list is one stop for Tab; inside it the arrows move the choice.
+  // Beside the list choosing is not a new screen; without room for that it is.
+  const beside = chosen != null;
+  // The name is a link and opens by itself; the rest of the row does it from here.
+  const open = (e: React.MouseEvent, to: string) => (e.target as Element).closest('a') || navigate(to, { replace: beside });
+  const firstId = groups[0]?.id ?? sections[0]?.assets[0]?.id;
+  const tabIndex = (id: string) => ((chosen?.id ?? firstId) === id ? 0 : -1);
+  // The list is one stop for Tab; inside it the arrows move the choice, or only the focus where the asset is not beside it.
   const onKeyDown = (e: React.KeyboardEvent<HTMLTableElement>) => {
     const links = [...e.currentTarget.querySelectorAll<HTMLAnchorElement>('a')];
     const i = links.indexOf(e.target as HTMLAnchorElement);
@@ -233,7 +239,7 @@ function AssetTable({ groups, sections, chosen }: { groups: { id: string; name: 
     if (i < 0 || next == null) return;
     e.preventDefault();
     links[next]?.focus();
-    links[next]?.click();
+    if (beside) links[next]?.click();
   };
   return (
     <table className="asset-table" onKeyDown={onKeyDown}>
@@ -263,9 +269,9 @@ function AssetTable({ groups, sections, chosen }: { groups: { id: string; name: 
           const gv = p.groups.get(g.id)!;
           const to = `${base}/groups/${g.id}`;
           return (
-            <tr key={g.id} className="asset-table__row" aria-selected={chosen?.id === g.id} onClick={() => open(to)}>
+            <tr key={g.id} className="asset-table__row" aria-selected={beside ? chosen.id === g.id : undefined} onClick={(e) => open(e, to)}>
               <td>
-                <Link to={to} replace tabIndex={chosen?.id === g.id ? 0 : -1} className="asset-table__name">
+                <Link to={to} replace={beside} tabIndex={tabIndex(g.id)} className="asset-table__name">
                   <ChartPie size={18} strokeWidth={1.9} aria-hidden="true" />
                   <span>{g.name}</span>
                 </Link>
@@ -296,9 +302,9 @@ function AssetTable({ groups, sections, chosen }: { groups: { id: string; name: 
             const to = `${base}/assets/${a.id}`;
             const result = rulesOf(a)?.results.includes('result') && v.invested > 0;
             return (
-              <tr key={a.id} className="asset-table__row" aria-selected={chosen?.id === a.id} onClick={() => open(to)}>
+              <tr key={a.id} className="asset-table__row" aria-selected={beside ? chosen.id === a.id : undefined} onClick={(e) => open(e, to)}>
                 <td>
-                  <Link to={to} replace tabIndex={chosen?.id === a.id ? 0 : -1} className={`asset-table__name${s.category === 'liability' ? ' asset-table__name--negative' : ''}`}>
+                  <Link to={to} replace={beside} tabIndex={tabIndex(a.id)} className={`asset-table__name${s.category === 'liability' ? ' asset-table__name--negative' : ''}`}>
                     <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
                     <span title={a.payload.name}>{a.payload.name}</span>
                     {problem && (

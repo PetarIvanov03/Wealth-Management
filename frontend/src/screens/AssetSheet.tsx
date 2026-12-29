@@ -6,18 +6,21 @@ import type { Asset, AssetType } from '../data/types';
 import { ASSET_TYPE_DESCRIPTIONS } from '../domain/assetTypeDefinitions';
 import { assetFieldDefault, CURRENCIES, validateAssetFields, type FormErrors, type FormValues } from '../domain/forms';
 import { parseRules, type AssetTypeRules } from '../domain/rules';
-import { Button, Input, SaveButton, SAVED_MS, Select, Switch, type SaveState } from '../ui/components';
+import { Button, focusFirstError, Input, SaveButton, SAVED_MS, Select, Switch, type SaveState } from '../ui/components';
 import { Overlay } from '../ui/Overlay';
 import { useToast } from '../ui/Toast';
+import { focusesFields } from '../ui/useMediaQuery';
 import { AssetTile, useSurface } from './shared';
+import { useDraft, type SheetState } from './useDraft';
 
 const NEW = '__new__';
 
 /** Add asset (type cards, then fields generated from the rules) or edit an existing one. */
-export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: () => void; asset?: Asset }) {
+export function AssetSheet({ open, resumed, onClose, onReopen, asset }: SheetState & { onClose: () => void; onReopen: () => void; asset?: Asset }) {
   const { data, reload, typeOf } = usePortfolio();
   const ds = useDataSource();
   const toast = useToast();
+  const draft = useDraft(onClose, onReopen);
   const navigate = useNavigate();
   const { base } = useSurface();
   const [type, setType] = useState<AssetType | null>(null);
@@ -32,7 +35,8 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
   const typeOfRef = useRef(typeOf);
   typeOfRef.current = typeOf;
   useEffect(() => {
-    if (!open) return;
+    if (!open || resumed) return;
+    draft.clean();
     setSaving('idle');
     const t = asset ? typeOfRef.current(asset) : null;
     setType(t);
@@ -41,7 +45,7 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
     setInstrumentId(asset?.instrumentId ?? '');
     setIns({ currency: 'EUR' });
     setErrors({});
-  }, [open, asset]);
+  }, [open, resumed, asset, draft]);
 
   let rules: AssetTypeRules | null = null;
   try {
@@ -66,9 +70,10 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
     }
     if (!res.ok || Object.keys(errs).length) {
       setErrors(errs);
-      return;
+      return focusFirstError();
     }
     setSaving('saving');
+    draft.clean();
     try {
       let insId: string | null = rules.needsInstrument ? instrumentId : null;
       if (insId === NEW) {
@@ -100,16 +105,24 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
       }, SAVED_MS);
     } catch (e) {
       setSaving('idle');
+      draft.touch();
       toast.show({ message: e instanceof Error ? e.message : 'Could not save', tone: 'danger' });
     }
   };
 
-  const set = (k: string, v: string) => setValues((p) => ({ ...p, [k]: v }));
+  const set = (k: string, v: string) => {
+    draft.touch();
+    setValues((p) => ({ ...p, [k]: v }));
+  };
+  const setInstrument = (change: FormValues) => {
+    draft.touch();
+    setIns({ ...ins, ...change });
+  };
 
   return (
     <Overlay
       open={open}
-      onClose={onClose}
+      onClose={draft.close}
       title={asset ? 'Edit asset' : type ? `New ${type.name.toLowerCase()}` : 'Add asset'}
       footer={
         type ? (
@@ -152,7 +165,7 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
                 numeric={f.type !== 'text'}
                 prefix={f.type === 'percent' ? '%' : f.type === 'grams' ? 'g' : undefined}
                 inputMode={f.type === 'text' ? undefined : 'decimal'}
-                autoFocus={f.key === 'name'}
+                autoFocus={f.key === 'name' && focusesFields()}
                 onChange={(e) => set(f.key, e.target.value)}
               />
             ),
@@ -179,15 +192,15 @@ export function AssetSheet({ open, onClose, asset }: { open: boolean; onClose: (
           {rules.needsInstrument && instrumentId === NEW && (
             <fieldset className="form-grid form-grid__wide sub-form">
               <legend className="label">New instrument</legend>
-              <Input label="Ticker" value={ins.symbol ?? ''} error={errors['ins.symbol']} onChange={(e) => setIns({ ...ins, symbol: e.target.value })} />
-              <Input label="Exchange (optional)" value={ins.exchange ?? ''} onChange={(e) => setIns({ ...ins, exchange: e.target.value })} />
-              <Input label="API symbol" hint="e.g. ABCD.XETRA" value={ins.apiSymbol ?? ''} error={errors['ins.apiSymbol']} onChange={(e) => setIns({ ...ins, apiSymbol: e.target.value })} />
-              <Select label="Quote currency" value={ins.currency ?? 'EUR'} onChange={(e) => setIns({ ...ins, currency: e.target.value })}>
+              <Input label="Ticker" value={ins.symbol ?? ''} error={errors['ins.symbol']} onChange={(e) => setInstrument({ symbol: e.target.value })} />
+              <Input label="Exchange (optional)" value={ins.exchange ?? ''} onChange={(e) => setInstrument({ exchange: e.target.value })} />
+              <Input label="API symbol" hint="e.g. ABCD.XETRA" value={ins.apiSymbol ?? ''} error={errors['ins.apiSymbol']} onChange={(e) => setInstrument({ apiSymbol: e.target.value })} />
+              <Select label="Quote currency" value={ins.currency ?? 'EUR'} onChange={(e) => setInstrument({ currency: e.target.value })}>
                 {CURRENCIES.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </Select>
-              <Input className="form-grid__wide" label="Name" value={ins.name ?? ''} error={errors['ins.name']} onChange={(e) => setIns({ ...ins, name: e.target.value })} />
+              <Input className="form-grid__wide" label="Name" value={ins.name ?? ''} error={errors['ins.name']} onChange={(e) => setInstrument({ name: e.target.value })} />
             </fieldset>
           )}
         </div>

@@ -263,6 +263,14 @@ export function SaveButton({ state, onClick }: { state: SaveState; onClick: () =
 
 // ----- Inputs -----
 
+/** After a save that was refused: straight to the first field that has to be filled in. */
+export function focusFirstError(): void {
+  requestAnimationFrame(() => {
+    const scope = [...document.querySelectorAll('main, .overlay:not(.overlay--closing)')].at(-1);
+    scope?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  });
+}
+
 export function Field({
   label,
   hint,
@@ -346,7 +354,7 @@ export function Select({
   return (
     <Field label={label} hint={hint} error={error} htmlFor={selectId}>
       <div className="input input--select">
-        <select id={selectId} aria-invalid={error ? true : undefined} {...rest}>
+        <select id={selectId} aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${selectId}-msg` : undefined} {...rest}>
           {children}
         </select>
       </div>
