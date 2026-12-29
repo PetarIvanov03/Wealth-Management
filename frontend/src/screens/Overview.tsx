@@ -166,7 +166,8 @@ function useChanges() {
   const rows = c.parts.map(({ assetId, amount }) => {
     const v = portfolio!.assets.get(assetId);
     const entry = data!.entries.filter((e) => e.assetId === assetId && e.entryDate > c.month).sort((a, b) => a.entryDate.localeCompare(b.entryDate)).at(-1);
-    const why = !v ? 'No longer here' : entry ? `${ENTRY_TYPE_LABELS[entry.entryType]} · ${formatDateLong(entry.entryDate)}` : v.category === 'cash' || v.category === 'liability' ? 'Interest' : 'Price';
+    const noPrice = v != null && byId.asset(assetId)?.instrumentId != null && v.unitPrice == null;
+    const why = !v ? 'No longer here' : noPrice ? 'No price now' : entry ? `${ENTRY_TYPE_LABELS[entry.entryType]} · ${formatDateLong(entry.entryDate)}` : v.category === 'cash' || v.category === 'liability' ? 'Interest' : 'Price';
     return { key: assetId, name: byId.asset(assetId)?.payload.name ?? 'Removed asset', amount, why };
   });
   return { rows, most: Math.max(...rows.map((r) => Math.abs(r.amount))) };
