@@ -1,21 +1,25 @@
-import { Inbox, RefreshCw, TriangleAlert, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Inbox, RefreshCw, TriangleAlert, Upload } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { usePortfolio } from '../app/PortfolioContext';
 import { useDataSource } from '../data/DataSourceContext';
 import type { Category } from '../data/types';
-import { changeSince, netWorthHistory } from '../domain/history';
+import { ENTRY_TYPE_LABELS } from '../domain/forms';
+import { changesByAsset, changeSince, netWorthHistory } from '../domain/history';
 import { Money } from '../ui/AnimatedNumber';
 import { StackedBar } from '../ui/charts';
-import { Button, Card, EmptyState, RangeBar, ResultBadge, SegmentedControl, Skeleton, Switch } from '../ui/components';
-import { formatMonth, formatPercent, formatTime } from '../ui/format';
+import { Button, Card, EmptyState, Fold, RangeBar, ResultBadge, SegmentedControl, Skeleton, Switch } from '../ui/components';
+import { formatDateLong, formatMonth, formatPercent, formatTime } from '../ui/format';
 import { Change, Hero } from '../ui/Hero';
 import { DESKTOP_QUERY, useMediaQuery } from '../ui/useMediaQuery';
 import { CATEGORY_NAMES, sinceMonth, useSurface } from './shared';
 
 const POSITIVE: Exclude<Category, 'liability'>[] = ['investment', 'cash', 'other'];
 
+type By = 'category' | 'asset' | 'change';
+
 export function Overview() {
+  const [by, setBy] = useState<By>('category');
   const { status, error, data, portfolio, reload } = usePortfolio();
   const surface = useSurface();
   const desktop = useMediaQuery(DESKTOP_QUERY);
@@ -61,17 +65,17 @@ export function Overview() {
     <div className="page overview">
       {desktop ? (
         <>
-          <NetWorth />
+          <NetWorth onWhy={() => setBy('change')} />
           <Card flush className="overview__made">
-            <MadeOf />
+            <MadeOf by={by} setBy={setBy} />
           </Card>
           <Groups />
           <Result />
         </>
       ) : (
         <>
-          <NetWorth>
-            <MadeOf />
+          <NetWorth onWhy={() => setBy('change')}>
+            <MadeOf by={by} setBy={setBy} />
           </NetWorth>
           <Result />
           <Groups />
@@ -81,7 +85,7 @@ export function Overview() {
   );
 }
 
-function NetWorth({ children }: { children?: React.ReactNode }) {
+function NetWorth({ children, onWhy }: { children?: React.ReactNode; onWhy: () => void }) {
   const { data, portfolio } = usePortfolio();
   const points = netWorthHistory(data!.snapshots, portfolio!, 12);
   const change = (index: number) => {
@@ -93,7 +97,19 @@ function NetWorth({ children }: { children?: React.ReactNode }) {
       title="Net worth"
       action={<PriceTime />}
       value={portfolio!.totals.netWorth}
-      detail={change(points.length - 1)}
+      detail={
+        changesByAsset(data!.snapshots, portfolio!)?.parts.length ? (
+          <button type="button" className="why" onClick={onWhy} aria-describedby="what-changed">
+            {change(points.length - 1)}
+            <ChevronRight size={17} strokeWidth={2.2} aria-hidden="true" />
+            <span id="what-changed" hidden>
+              Shows what changed
+            </span>
+          </button>
+        ) : (
+          change(points.length - 1)
+        )
+      }
       detailAt={change}
       points={points.map((p) => ({ label: formatMonth(p.month), value: p.netWorth }))}
       chartLabel={`Net worth over the last ${points.length} months`}
@@ -142,16 +158,32 @@ function PriceNotice() {
   );
 }
 
-function MadeOf() {
+/** The changes by asset, each with the entry that explains it. */
+function useChanges() {
+  const { data, portfolio, byId } = usePortfolio();
+  const c = changesByAsset(data!.snapshots, portfolio!);
+  if (!c?.parts.length) return null;
+  const rows = c.parts.map(({ assetId, amount }) => {
+    const v = portfolio!.assets.get(assetId);
+    const entry = data!.entries.filter((e) => e.assetId === assetId && e.entryDate > c.month).sort((a, b) => a.entryDate.localeCompare(b.entryDate)).at(-1);
+    const noPrice = v != null && byId.asset(assetId)?.instrumentId != null && v.unitPrice == null;
+    const why = !v ? 'No longer here' : noPrice ? 'No price now' : entry ? `${ENTRY_TYPE_LABELS[entry.entryType]} · ${formatDateLong(entry.entryDate)}` : v.category === 'cash' || v.category === 'liability' ? 'Interest' : 'Price';
+    return { key: assetId, name: byId.asset(assetId)?.payload.name ?? 'Removed asset', amount, why };
+  });
+  return { rows, most: Math.max(...rows.map((r) => Math.abs(r.amount))) };
+}
+
+function MadeOf({ by: chosen, setBy }: { by: By; setBy: (by: By) => void }) {
   const { portfolio, data, reload } = usePortfolio();
   const ds = useDataSource();
-  const [by, setBy] = useState<'category' | 'asset'>('category');
+  const changes = useChanges();
+  const by = chosen === 'change' && !changes ? 'category' : chosen;
   const p = portfolio!;
   const t = p.totals;
   const whole = POSITIVE.reduce((s, c) => s + t.byCategory[c], 0);
 
-  const rows =
-    by === 'category'
+  const rowsBy = (way: By) =>
+    way === 'category'
       ? (['investment', 'cash', 'other', 'liability'] as Category[]).filter((c) => t.byCategory[c] > 0.004).map((c) => ({ key: c, name: CATEGORY_NAMES[c], category: c, value: t.byCategory[c] }))
       : data!.assets
           .map((a) => ({ a, v: p.assets.get(a.id) }))
@@ -176,23 +208,47 @@ function MadeOf() {
           options={[
             { value: 'category', label: 'Category' },
             { value: 'asset', label: 'Asset' },
+            ...(changes ? [{ value: 'change' as const, label: 'Change' }] : []),
           ]}
         />
       </header>
       <PriceNotice />
-      <StackedBar label="Made of" segments={POSITIVE.map((c) => ({ key: c, value: t.byCategory[c], category: c, label: CATEGORY_NAMES[c] }))} />
-      <ul className="lines fade-in" key={by}>
-        {rows.map((r) => (
-          <li key={r.key} className="line">
-            <span className={`mark fill--${r.category}`} aria-hidden="true" />
-            <span className="line__main line__name--plain">{r.name}</span>
-            {r.category !== 'liability' && <span className="line__share num">{formatPercent(whole > 0 ? (r.value / whole) * 100 : 0, { decimals: 1 })}</span>}
-            <span className={`line__value num${r.category === 'liability' ? ' negative' : ''}`}>
-              <Money value={r.category === 'liability' ? -r.value : r.value} flash={false} />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Fold open={by !== 'change'}>
+        <StackedBar label="Made of" segments={POSITIVE.map((c) => ({ key: c, value: t.byCategory[c], category: c, label: CATEGORY_NAMES[c] }))} />
+      </Fold>
+      {(['category', 'asset'] as const).map((way) => (
+        <Fold key={way} open={by === way}>
+          <ul className="lines">
+            {rowsBy(way).map((r) => (
+              <li key={r.key} className="line">
+                <span className={`mark fill--${r.category}`} aria-hidden="true" />
+                <span className="line__main line__name--plain">{r.name}</span>
+                {r.category !== 'liability' && <span className="line__share num">{formatPercent(whole > 0 ? (r.value / whole) * 100 : 0, { decimals: 1 })}</span>}
+                <span className={`line__value num${r.category === 'liability' ? ' negative' : ''}`}>
+                  <Money value={r.category === 'liability' ? -r.value : r.value} flash={false} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      ))}
+      {changes && (
+        <Fold open={by === 'change'}>
+          <ul className="lines changes">
+            {changes.rows.map((r) => (
+              <li key={r.key} className="line" style={{ '--part': Math.abs(r.amount) / changes.most } as CSSProperties}>
+                <span className="line__main">
+                  <span className="line__name--plain">{r.name}</span>
+                  <span className="line__note">{r.why}</span>
+                </span>
+                <span className={`line__value num ${r.amount < 0 ? 'negative' : 'positive'}`}>
+                  <Money value={r.amount} sign flash={false} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
       {vehicles.length > 0 && <Switch row checked={vehicles.every((v) => v.payload.includeInTotal !== false)} onChange={(on) => void toggleVehicles(on)} label="Include vehicle" />}
     </>
   );

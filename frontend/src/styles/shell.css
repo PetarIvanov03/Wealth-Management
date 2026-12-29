@@ -26,8 +26,8 @@
     var(--h1) 0,
     var(--h1) var(--bar),
     var(--h2) var(--end),
-    color-mix(in srgb, var(--h2) 80%, transparent) calc(var(--end) + (100% - var(--end)) * 0.3),
-    color-mix(in srgb, var(--h2) 42%, transparent) calc(var(--end) + (100% - var(--end)) * 0.64),
+    color-mix(in srgb, var(--h2) var(--tail-1), transparent) calc(var(--end) + (100% - var(--end)) * 0.3),
+    color-mix(in srgb, var(--h2) var(--tail-2), transparent) calc(var(--end) + (100% - var(--end)) * 0.64),
     transparent 100%
   );
 }
@@ -36,8 +36,8 @@
     180deg,
     var(--h1) 0,
     var(--h1) var(--bar),
-    color-mix(in srgb, var(--h1) 66%, transparent) 34%,
-    color-mix(in srgb, var(--h1) 28%, transparent) 66%,
+    color-mix(in srgb, var(--h2) 88%, transparent) 34%,
+    color-mix(in srgb, var(--h2) 36%, transparent) 66%,
     transparent 100%
   );
 }
@@ -230,9 +230,10 @@
     background: linear-gradient(
       180deg,
       var(--h1) 0,
-      var(--h1) var(--end),
-      color-mix(in srgb, var(--h1) 62%, transparent) calc(var(--end) + (100% - var(--end)) * 0.4),
-      color-mix(in srgb, var(--h1) 24%, transparent) calc(var(--end) + (100% - var(--end)) * 0.74),
+      var(--h1) var(--bar),
+      var(--h2) var(--end),
+      color-mix(in srgb, var(--h2) 72%, transparent) calc(var(--end) + (100% - var(--end)) * 0.4),
+      color-mix(in srgb, var(--h2) 26%, transparent) calc(var(--end) + (100% - var(--end)) * 0.74),
       transparent 100%
     );
   }
@@ -336,4 +337,46 @@
   .sidebar :focus-visible {
     outline-color: currentColor;
   }
+}
+
+/* On the whole screen the page under the field goes on where the field ends. */
+[data-layout='full'] .backdrop {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #0c0d12 var(--dark), color-mix(in srgb, var(--page) 14%, #fff)),
+    color-mix(in srgb, #0c0d12 var(--dark), color-mix(in srgb, var(--page) 5%, #fff))
+  );
+}
+
+/* ----- Pulling the screens left and right ----- */
+@media (max-width: 1099px) {
+  .shell {
+    overflow-x: clip;
+  }
+  .content {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+.content--still .page {
+  animation: none;
+}
+.content--side {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+[data-swiping] .content {
+  will-change: transform;
+}
+[data-layout='full'] [data-swiping] > .backdrop > span {
+  transition: opacity var(--swipe-t);
+}
+[data-layout='full'] [data-swiping] > .backdrop > .backdrop__value {
+  opacity: var(--swipe-value);
+}
+[data-layout='full'] [data-swiping] > .backdrop > .backdrop__plain {
+  opacity: var(--swipe-plain);
+}
+.topbar__name {
+  animation: fade-in 0.3s ease backwards;
 }

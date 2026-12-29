@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Category, Snapshot, SnapshotPayload } from '../data/types';
-import { changeSince, monthRange, netWorthHistory } from './history';
+import { changesByAsset, changeSince, monthRange, netWorthHistory } from './history';
 import type { Portfolio } from './portfolio';
 
 const snapshot = (month: string, payload: Partial<SnapshotPayload>) =>
@@ -54,6 +54,23 @@ describe('changeSince', () => {
   it('says nothing for the first month and for a gap', () => {
     expect(changeSince(points, 0)).toBeNull();
     expect(changeSince(points, 1)).toBeNull();
+  });
+});
+
+describe('changesByAsset', () => {
+  const now = (assets: [string, number, number, boolean][]) =>
+    ({ asOf: '2027-02-10', assets: new Map(assets.map(([assetId, currentValue, sign, includeInTotal]) => [assetId, { assetId, currentValue, sign, includeInTotal }])) }) as unknown as Portfolio;
+
+  it('compares with the last snapshot, the largest change first', () => {
+    const c = changesByAsset(saved, now([['car', 380, 1, true], ['loan', 40, -1, true], ['new', 10, 1, true]]));
+    expect(c).toEqual({ month: '2027-01-01', parts: [{ assetId: 'loan', amount: 60 }, { assetId: 'car', amount: -20 }, { assetId: 'new', amount: 10 }] });
+  });
+  it('counts what is gone and skips what is left out or the same', () => {
+    expect(changesByAsset(saved, now([['loan', 100, -1, true]]))?.parts).toEqual([{ assetId: 'car', amount: -400 }]);
+    expect(changesByAsset(saved, now([['car', 0, 1, false], ['loan', 100, -1, true]]))?.parts).toEqual([]);
+  });
+  it('says nothing without an earlier snapshot', () => {
+    expect(changesByAsset([snapshot('2027-02-01', {})], now([]))).toBeNull();
   });
 });
 

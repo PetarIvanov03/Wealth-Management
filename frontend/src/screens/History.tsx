@@ -20,7 +20,8 @@ export function History() {
   const [show, setShow] = useState<'total' | 'category'>('total');
   if (!data || !portfolio) return null;
 
-  const points = netWorthHistory(data.snapshots, portfolio, KEEP[range]);
+  const points = netWorthHistory(data.snapshots, portfolio);
+  const from = Math.max(0, points.length - KEEP[range]);
   const change = (index: number) => {
     const c = changeSince(points, index);
     return c && <Change amount={c.amount}> since {sinceMonth(c.month, points[index]!.month)}</Change>;
@@ -57,8 +58,10 @@ export function History() {
         detail={change(points.length - 1)}
         detailAt={change}
         points={points.map((p) => ({ label: formatMonth(p.month), value: p.netWorth }))}
-        series={show === 'category' ? LAYERS.map((c) => ({ key: c, values: points.map((p) => p[c]), tone: `layer--${c}` })) : undefined}
-        chartLabel={`Net worth by month, ${formatMonth(points[0]!.month)} to ${formatMonth(points.at(-1)!.month)}. The table below lists the values.`}
+        from={from}
+        stacked={show === 'category'}
+        series={LAYERS.map((c) => ({ key: c, values: points.map((p) => p[c]), tone: `layer--${c}` }))}
+        chartLabel={`Net worth by month, ${formatMonth(points[from]!.month)} to ${formatMonth(points.at(-1)!.month)}. The table below lists the values.`}
         grid
         showLegend={show === 'category'}
         legend={
@@ -76,13 +79,13 @@ export function History() {
         {full && (
           <>
             {choices}
-            <Months points={points} />
+            <Months points={points.slice(from)} />
           </>
         )}
       </Hero>
       {!full && (
         <Card title="Months" flush>
-          <Months points={points} />
+          <Months points={points.slice(from)} />
         </Card>
       )}
     </div>
@@ -108,7 +111,7 @@ function Months({ points }: { points: MonthPoint[] }) {
           <th scope="col">Change</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody className="fade-in" key={points.length}>
         {months.reverse().map((m) => {
           const p = saved.get(m);
           if (!p) {
