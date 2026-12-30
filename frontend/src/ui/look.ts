@@ -41,6 +41,19 @@ export function parseLook(saved: string | null): Look {
   return { layout: v.layout === 'card' ? 'card' : 'full', card: pick('card'), portions: pick('portions'), page: pick('page') };
 }
 
+/** `share` percent of the first colour, the rest of the second, as color-mix does it in tokens.css. */
+export function mix(a: string, share: number, b: string): string {
+  const part = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round((part(a, i) * share + part(b, i) * (100 - share)) / 100).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The bar of the browser continues the top of the page: the same mixes as --h1 and --topbar-bg in tokens.css. */
+export function barColour(look: Look, dark: boolean): string {
+  if (look.layout === 'card') return dark ? '#0b0b0d' : mix(mix(colour(look.page).hex, 82, '#8d929c'), 42, '#ffffff');
+  const card = colour(look.card).hex;
+  return dark ? mix(card, 76, '#0b0d14') : mix(card, 44, '#0a1440');
+}
+
 /** The three colours the stylesheet starts from. */
 export function lookColours(look: Look): { '--H': string; '--P': string; '--B': string } {
   return {

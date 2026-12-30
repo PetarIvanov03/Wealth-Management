@@ -2,7 +2,7 @@ import { Download, KeyRound, Plus, RefreshCw, UserCheck, UserX } from 'lucide-re
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useSession } from '../app/session';
 import { normalizeUsername, usernameError } from '../data/supabase/auth';
-import { Button, Callout, Card, Chip, Input, SegmentedControl, Select, Table } from '../ui/components';
+import { Button, Callout, Card, Chip, focusFirstError, Input, SegmentedControl, Select, Table } from '../ui/components';
 import { formatDate, formatTime } from '../ui/format';
 import { ConfirmDialog, Overlay } from '../ui/Overlay';
 import { useToast } from '../ui/Toast';
@@ -99,7 +99,7 @@ function Users() {
     if (!create) return;
     const username = normalizeUsername(create.username);
     const err = usernameError(username);
-    if (err) return setCreate({ ...create, error: err });
+    if (err) return setCreate({ ...create, error: err }), focusFirstError();
     setBusy(true);
     try {
       const r = await call<{ user: AdminUser; temporaryPassword: string }>({ action: 'create-user', username, role: create.role });
@@ -188,7 +188,7 @@ function Users() {
       <Overlay open={create != null} onClose={() => setCreate(null)} title="Create user" variant="dialog">
         {create && (
           <form className="form-grid" onSubmit={(e) => void submitCreate(e)} noValidate>
-            <Input label="Username" value={create.username} onChange={(e) => setCreate({ ...create, username: e.target.value, error: undefined })} error={create.error} autoCapitalize="none" spellCheck={false} autoFocus hint="Lowercase letters, digits, . _ -" />
+            <Input label="Username" value={create.username} onChange={(e) => setCreate({ ...create, username: e.target.value, error: undefined })} error={create.error} autoCapitalize="none" spellCheck={false} hint="Lowercase letters, digits, . _ -" />
             <Select label="Role" value={create.role} onChange={(e) => setCreate({ ...create, role: e.target.value as 'user' | 'admin' })}>
               <option value="user">user</option>
               <option value="admin">admin</option>

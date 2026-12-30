@@ -6,21 +6,24 @@ import { RATE_KINDS, type Asset, type Entry, type EntryType } from '../data/type
 import { CURRENCIES, ENTRY_TYPE_LABELS, entryFieldMeta, entryToValues, newEntryDefaults, parseNumber, RATE_KIND_LABELS, suggestTotalEur, validateEntry, type FormErrors, type FormValues } from '../domain/forms';
 import { allowedEntryTypes } from '../domain/rules';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
-import { Button, EmptyState, Input, SaveButton, SAVED_MS, Select, type SaveState } from '../ui/components';
+import { Button, EmptyState, focusFirstError, Input, SaveButton, SAVED_MS, Select, type SaveState } from '../ui/components';
 import { currencySymbol, formatDate, formatDateLong, formatMoney, formatPercent, formatQuantity } from '../ui/format';
 import { Overlay } from '../ui/Overlay';
 import { useToast } from '../ui/Toast';
 import { useSurface } from './shared';
+import { useDraft, type SheetState } from './useDraft';
 
 /**
  * Add / edit entry (ui-design.md §4.8): the asset, the entry type (only the types
- * the asset's rules allow), then the fields generated from the rules. The draft lives only in this component and is discarded on close.
+ * the asset's rules allow), then the fields generated from the rules. The draft lives only in this component: closing by mistake
+ * can be taken back for a few seconds, a lock discards it.
  */
-export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; onClose: () => void; assetId?: string; entry?: Entry }) {
+export function EntrySheet({ open, resumed, onClose, onReopen, assetId, entry }: SheetState & { onClose: () => void; onReopen: () => void; assetId?: string; entry?: Entry }) {
   const { data, rulesOf, byId, reload } = usePortfolio();
   const { openAsset } = useSurface();
   const ds = useDataSource();
   const toast = useToast();
+  const draft = useDraft(onClose, onReopen);
   const [chosenAsset, setChosenAsset] = useState<string | undefined>(assetId);
   const [type, setType] = useState<EntryType | null>(entry?.entryType ?? null);
   const [date, setDate] = useState(entry?.entryDate ?? formatDate(new Date()));
@@ -37,7 +40,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
   const latest = useRef({ data, assets });
   latest.current = { data, assets };
   useEffect(() => {
-    if (!open) return;
+    if (!open || resumed) return;
     const known = new Set(latest.current.assets.map((a) => a.id));
     const last = (latest.current.data?.entries ?? []).reduce<Entry | null>((l, e) => (known.has(e.assetId) && (!l || e.entryDate >= l.entryDate) ? e : l), null);
     setChosenAsset(assetId ?? last?.assetId ?? latest.current.assets[0]?.id);
@@ -46,7 +49,8 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
     setValues(entry ? entryToValues(entry) : {});
     setErrors({});
     setSaving('idle');
-  }, [open, assetId, entry]);
+    draft.clean();
+  }, [open, resumed, assetId, entry, draft]);
 
   const asset = chosenAsset ? byId.asset(chosenAsset) : undefined;
   const rules = asset ? rulesOf(asset) : null;
@@ -77,6 +81,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
   const suggestion = type === 'buy' || type === 'sell' ? suggestTotalEur(type, values) : null;
 
   const set = (k: string, v: string) => {
+    draft.touch();
     setValues((prev) => ({ ...prev, [k]: v }));
     setErrors(({ [k]: _fixed, ...rest }) => rest);
     if (errors[k]) setErrors(({ [k]: _drop, ...rest }) => rest);
@@ -90,9 +95,10 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
     const result = validateEntry(rules, type, date, v);
     if (!result.ok) {
       setErrors(result.errors);
-      return;
+      return focusFirstError();
     }
     setSaving('saving');
+    draft.clean();
     try {
       const value = { ...result.entry, assetId: asset.id };
       if (entry) await ds.entries.update(entry.id, value);
@@ -102,6 +108,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
       window.setTimeout(onClose, SAVED_MS);
     } catch (e) {
       setSaving('idle');
+      draft.touch();
       toast.show({ message: e instanceof Error ? e.message : 'Could not save', tone: 'danger' });
     }
   };
@@ -125,7 +132,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
   return (
     <Overlay
       open={open}
-      onClose={onClose}
+      onClose={draft.close}
       title={title}
       footer={asset && type ? <SaveButton state={saving} onClick={() => void save()} /> : undefined}
     >
@@ -163,7 +170,7 @@ export function EntrySheet({ open, onClose, assetId, entry }: { open: boolean; o
           {errors.entryType && <p className="field__error">{errors.entryType}</p>}
           {type && rules && (
             <div className="form-grid">
-              <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} required />
+              <Input label="Date" type="date" value={date} onChange={(e) => (draft.touch(), setDate(e.target.value))} error={errors.date} required />
               {fields.map((f) => {
                 const meta = entryFieldMeta(type, f, rules);
                 if (f === 'fxRateToEur' && values.priceCurrency === 'EUR') return null;

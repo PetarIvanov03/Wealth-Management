@@ -4,7 +4,7 @@ import { Link, useLocation, type Location } from 'react-router';
 import { Button } from './components';
 import { usePreferences } from './preferences';
 import { useScreenSwipe, type Neighbour } from './useScreenSwipe';
-import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery';
+import { DESKTOP_QUERY, SPLIT_QUERY, useMediaQuery } from './useMediaQuery';
 
 interface NavItem {
   to: string;
@@ -34,8 +34,8 @@ export function Backdrop() {
 export type AppShellChildren = ReactNode | ((location: Location) => ReactNode);
 
 /**
- * App shell (ui-design.md §3). Desktop: side menu with "Add entry" and a title row.
- * Mobile: top bar (title, privacy, Lock) and a tab bar with the plus in the middle.
+ * App shell (ui-design.md §3). Computer: side menu with "Add entry" and a title row.
+ * Phone: top bar (title, privacy, Lock) and a tab bar with the plus in the middle. Tablet: the same tabs stand in the top bar.
  * `basePath` is "" for the real app and "/demo" for the demo.
  */
 export function AppShell({
@@ -57,6 +57,7 @@ export function AppShell({
 }) {
   const { privacy, togglePrivacy } = usePreferences();
   const desktop = useMediaQuery(DESKTOP_QUERY);
+  const split = useMediaQuery(SPLIT_QUERY);
   const location = useLocation();
   const path = location.pathname.slice(basePath.length).replace(/\/+$/, '') || '/';
   const p = (to: string) => `${basePath}${to}` || '/';
@@ -64,7 +65,7 @@ export function AppShell({
   const inAssets = /^\/(assets|groups)(\/|$)/.test(path);
   const detail = /^\/(assets|groups)\/./.test(path);
   // On a wide screen an asset opens beside the list, so choosing one is not a new screen.
-  const screen = desktop && inAssets ? '/assets' : path;
+  const screen = split && inAssets ? '/assets' : path;
   // Back from an asset the list stands where it was left; every other screen starts at its top.
   const places = useRef(new Map<string, number>());
   const before = useRef(screen);
@@ -97,8 +98,8 @@ export function AppShell({
   const [side, setSide] = useState<Neighbour | null>(null);
   if (last.current.screen !== screen) last.current = { screen, place, from: place < last.current.place ? -1 : 1, still: side?.screen === screen };
 
-  const back = !desktop && detail ? { to: p('/assets'), label: 'Assets' } : path.startsWith('/import') || (!desktop && path.startsWith('/admin')) ? { to: p('/settings'), label: 'Settings' } : null;
-  const valueOn = (at: string) => at === '/' || at.startsWith('/history') || (!desktop && /^\/(assets|groups)\/./.test(at));
+  const back = !split && detail ? { to: p('/assets'), label: 'Assets' } : path.startsWith('/import') || (!desktop && path.startsWith('/admin')) ? { to: p('/settings'), label: 'Settings' } : null;
+  const valueOn = (at: string) => at === '/' || at.startsWith('/history') || (!split && /^\/(assets|groups)\/./.test(at));
   const startsWithValue = valueOn(path);
   const slot = (i: number) => (i > 1 ? i + 1 : i);
 

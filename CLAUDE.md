@@ -82,7 +82,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 - **Encrypted**: names, quantities, grams, prices paid, amounts, rates, notes, per-asset settings. **Plain**: type codes, dates, ids, tickers, market prices, rules.
 - Random **DEK** encrypts data. Wrapped by a KEK from PBKDF2-SHA256(passphrase, salt, 600,000 iterations) → `wrapped_dek`, and by a key from the **recovery code** (128-bit random, shown once) → `wrapped_dek_recovery`. Changing the passphrase or making a new recovery code re-wraps only the DEK.
 - Passphrase: min 12 chars, strength indicator, "I saved it" checkbox. Wrong passphrase → "Wrong passphrase".
-- DEK only in memory as a non-extractable `CryptoKey`, never in storage. **Lock** on every open/reload, after **5 min** of inactivity (a background tab counts), and on "Lock". The login session persists. An open form's draft is discarded on lock.
+- DEK only in memory as a non-extractable `CryptoKey`, never in storage. **Lock** on every open/reload, after **5 min** of inactivity (a background tab counts), and on "Lock". The login session persists. An open or just closed form's draft is discarded on lock.
 - **Backup / export** (always produced in the user's browser): encrypted backup (rows as stored, restorable) and plain export in the Import format.
 - All totals are computed in the browser. The monthly snapshot is created on the first unlock of a month when the account has assets and no price is missing (`isCompleteForSnapshot`); missing months stay empty; snapshots never change.
 - XSS is the main threat: strict CSP (meta tag), no third-party scripts, fonts or CDNs at runtime, minimal dependencies, never render user text as HTML.
@@ -116,13 +116,16 @@ Planning documents are kept outside this repo. If they are available in the sess
 
 ## Look
 
-- Colours, sizes and times are tokens in `frontend/src/styles/tokens.css`; no colour is written in a component. Light is the default in CSS, dark only under `[data-theme='dark']`: `ui/preferences.tsx` always sets `data-theme`, `data-layout` (`full` | `card`) and `--H/--P/--B` (card, portions, page) on `<html>`.
+- Colours, sizes and times are tokens in `frontend/src/styles/tokens.css`; no colour is written in a component. Light is the default in CSS, dark only under `[data-theme='dark']`: `public/theme.js` sets `data-theme` before the first picture (a file, because the CSP allows no inline script), `ui/preferences.tsx` keeps it and sets `data-layout` (`full` | `card`) and `--H/--P/--B` (card, portions, page) on `<html>`.
 - Saved per device in `localStorage`: `wm.theme`, `wm.privacy`, `wm.look`. An unknown or missing value falls back to the default, so old copies keep working.
-- Under 1100 px an asset is its own screen; from 1100 px it opens beside the list. The addresses are the same.
+- Four widths (`ui/useMediaQuery.ts`, the same numbers in the CSS): under 768 px the phone; from 768 the tabs stand in the top bar, two columns, tables; from 1024 a side menu; from 1280 an asset opens beside the list, below that it is its own screen. The addresses are the same.
 - Things open, close and change colour gradually, and everything respects `prefers-reduced-motion`.
 - The two ends of the gradient (`--h1`, `--h2`, then `--tail-1`, `--tail-2` down the page) stand far apart. White text stands on `--h1` and `--h2`, so neither is lighter than the chosen colour.
 - What has a bar can be pulled by it: `ui/drag.ts` is the one place for a finger or a mouse that moves something, `ui/Overlay.tsx` uses it for the sheets.
-- Under 1100 px the four screens of the tab bar are pulled left and right (`ui/useScreenSwipe.ts`). The next screen is drawn beside this one, so `AppShell` takes its screens as a function of the address, and `<Routes>` gets that `location`. Nothing happens from the edges of the screen (they mean "back" on a phone), on the chart, in fields and in what scrolls sideways.
+- Under 1024 px the four screens of the tab bar are pulled left and right (`ui/useScreenSwipe.ts`). The next screen is drawn beside this one, so `AppShell` takes its screens as a function of the address, and `<Routes>` gets that `location`. Nothing happens from the edges of the screen (they mean "back" on a phone), on the chart, in fields and in what scrolls sideways.
+- What opens over the screen is a step in the history (`ui/useBackCloses.ts`, used by `ui/Overlay.tsx`): Back closes it first. A sheet closed with something typed in it can be opened again for 7 seconds (`screens/useDraft.ts`); the draft is only in memory and a lock discards it.
+- No field takes the focus by itself on a phone (`focusesFields`). A refused save goes to the first wrong field (`focusFirstError`).
+- Only fields and `code` can be selected; anything else that has to be copied gets a copy button.
 - Deleting an entry asks nothing: "Undo" stands for 7 seconds. A deleted row cannot be reopened, so undo writes the same entry as a new one.
 
 ## Formats (UI is English only)

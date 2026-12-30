@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatMoney, maskedMoney, type SignOptions } from './format';
-import { colour, lookColours, parseLook, type Look } from './look';
+import { barColour, lookColours, parseLook, type Look } from './look';
 
 // Per-device UI preferences: theme, look and privacy mode. Not sensitive, so they
 // live in localStorage (never any data or key material).
@@ -46,14 +46,11 @@ function apply(theme: ThemePreference, look: Look): void {
   root.dataset.theme = resolve(theme);
   root.dataset.layout = look.layout;
   for (const [name, value] of Object.entries(lookColours(look))) root.style.setProperty(name, value);
-  const dark = root.dataset.theme === 'dark';
-  const card = colour(look.card).hex;
-  // The bar of the browser continues the field of colour.
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark && look.layout === 'card' ? '#0b0b0d' : dark ? `color-mix(in srgb, ${card} 84%, #0b0d14)` : look.layout === 'card' ? '#ffffff' : card);
+  if (meta) meta.setAttribute('content', barColour(look, root.dataset.theme === 'dark'));
 }
 
-/** Before the first render, so that nothing is drawn in another colour first. */
+/** Before the first render, so that nothing is drawn in another colour first. The theme is already there: public/theme.js. */
 export function applySavedLook(): void {
   apply(readTheme(), readLook());
   requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.ready = '')));

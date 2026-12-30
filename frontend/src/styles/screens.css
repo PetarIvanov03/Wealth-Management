@@ -48,7 +48,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 550;
 }
 .hero__title .price-time {
@@ -66,7 +66,7 @@
 }
 .hero__detail {
   min-height: 28px;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   line-height: 28px;
 }
 .pill {
@@ -121,7 +121,7 @@
 }
 .area-chart__axis {
   fill: #fffffff5;
-  font-size: 12.5px;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 .area-chart__cursor {
@@ -151,7 +151,7 @@
   gap: 10px;
   padding: 6px 16px 9px;
   border-top: 1px solid #ffffff2e;
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
 }
 .hero__axis > span {
   white-space: nowrap;
@@ -160,7 +160,7 @@
   display: flex;
   gap: 16px;
   padding: 0 16px 10px;
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
 }
 .legend > span {
   display: inline-flex;
@@ -214,13 +214,13 @@
 .months {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: var(--fs-sm);
 }
 .months th {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   color: var(--text-3);
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
 }
@@ -244,11 +244,30 @@
 }
 @media (max-width: 379px) {
   .months {
-    font-size: 14px;
+    font-size: var(--fs-xs);
   }
   .months th,
   .months td {
     padding-inline: 8px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .months th,
+  .months td {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 379px) {
+  .card__header--choices .segmented__item {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 359px) {
+  .card__header--choices .segmented__item {
+    min-width: 38px;
+  }
+  .actions .btn {
+    padding: 0 11px;
   }
 }
 
@@ -263,16 +282,19 @@
   flex: 1;
   min-width: 0;
 }
+.asset-panel {
+  container: list / inline-size;
+}
 .asset-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: var(--fs-xs);
 }
 .asset-table th {
   padding: 8px 10px;
   border-bottom: 1px solid var(--line);
   color: var(--text-3);
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
 }
@@ -384,7 +406,7 @@
 .entry-actions .btn {
   flex: 1;
   min-height: 44px;
-  font-size: 15px;
+  font-size: var(--fs-sm);
 }
 
 /* ----- Entry and asset sheets ----- */
@@ -414,7 +436,7 @@
   background: none;
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text-2);
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   transition:
     box-shadow var(--dur-base),
@@ -429,7 +451,7 @@
 .entry-amount {
   display: grid;
   color: var(--text-2);
-  font-size: 15px;
+  font-size: var(--fs-sm);
 }
 .entry-amount strong {
   color: var(--text);
@@ -460,7 +482,7 @@
   gap: 8px;
   padding-left: 12px;
   color: var(--text-2);
-  font-size: 15px;
+  font-size: var(--fs-sm);
 }
 .suggest .btn {
   color: var(--accent);
@@ -529,13 +551,18 @@
   align-items: center;
   gap: 9px;
   color: var(--text-2);
-  font-size: 15px;
+  font-size: var(--fs-sm);
 }
-/* Eight dots over the whole width, with the same distance on both sides. */
+/* Two rows of dots on a phone: eight in one would be under 44 px each. */
 .colours {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0 8px 10px;
+}
+@media (min-width: 768px) {
+  .colours {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
 }
 .colours > button {
   display: grid;
@@ -610,7 +637,7 @@
   align-items: center;
   gap: 12px;
   padding: 0 6px;
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -623,7 +650,7 @@
   animation: fade-in var(--dur-base) ease backwards;
 }
 .access__title {
-  font-size: 24px;
+  font-size: var(--fs-xl);
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.015em;
@@ -638,7 +665,7 @@
   justify-content: center;
   gap: 0 24px;
   color: var(--text-3);
-  font-size: 15px;
+  font-size: var(--fs-sm);
   text-align: center;
 }
 .access__foot a,
@@ -659,10 +686,10 @@
 }
 .password-field__toggle {
   position: absolute;
-  right: 6px;
-  top: 8px;
-  width: 40px;
-  height: 40px;
+  right: 4px;
+  top: 6px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: transparent;
   color: var(--text-3);
@@ -724,7 +751,7 @@
   padding: 0;
   display: flex;
   gap: 6px 10px;
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   flex-wrap: wrap;
 }
@@ -763,6 +790,7 @@
   font-size: var(--fs-lg);
   letter-spacing: 0.08em;
   overflow-wrap: anywhere;
+  -webkit-user-select: all;
   user-select: all;
 }
 .indeterminate {
@@ -851,37 +879,25 @@
   }
 }
 
-/* ----- Computer ----- */
-@media (min-width: 1100px) {
+/* ----- Tablet and computer ----- */
+@media (min-width: 768px) {
   .page {
     gap: 14px;
   }
-  .line {
-    min-height: 44px;
-    padding-block: 5px;
-    font-size: 15px;
-  }
-  .facts .line {
-    min-height: 38px;
-  }
-  .segmented__item {
-    min-height: 46px;
-  }
+  /* The net worth over the whole width, everything else in two columns. */
   .overview {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
   }
-  .overview > .hero {
-    display: grid;
+  .overview > .hero,
+  .overview__group {
+    grid-column: 1 / -1;
   }
-  .overview .hero__field {
-    display: flex;
-    flex-direction: column;
+  .overview__group {
+    order: 1;
   }
   .overview .area-chart {
-    flex: 1;
-    height: auto;
-    min-height: 180px;
+    height: 180px;
   }
   .overview > .card:not(.hero) {
     display: flex;
@@ -904,21 +920,11 @@
     flex: 0 0 auto;
   }
   .history .area-chart {
-    height: 300px;
-  }
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 14px;
-    align-items: start;
-    container: list / inline-size;
-    animation: page-in var(--dur-base) var(--ease-out) backwards;
-  }
-  .split .page {
-    animation: none;
+    height: 240px;
   }
   .settings {
     grid-template-columns: repeat(2, minmax(0, 460px));
+    justify-content: center;
   }
   .settings:has(> :nth-child(3)) > :nth-child(3) {
     grid-column: 2;
@@ -928,13 +934,80 @@
     grid-column: 1;
   }
 }
-/* Next to the open asset there is no room for every column. */
-@container list (max-width: 1060px) {
+
+/* ----- Computer: the side menu ----- */
+@media (min-width: 1024px) {
+  .history .area-chart {
+    height: 300px;
+  }
+  .settings {
+    justify-content: start;
+  }
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .line {
+    min-height: 44px;
+    padding-block: 5px;
+    font-size: var(--fs-sm);
+  }
+  .facts .line {
+    min-height: 38px;
+  }
+  .segmented__item {
+    min-height: 46px;
+  }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  .asset-table__row td,
+  .asset-table__name {
+    height: 44px;
+  }
+}
+
+/* ----- Room for a third area: the open asset, and what the net worth is made of beside it ----- */
+@media (min-width: 1280px) {
+  .overview {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  .overview > .hero,
+  .overview__group {
+    grid-column: auto;
+  }
+  .overview__group {
+    order: 0;
+  }
+  .overview > .hero {
+    display: grid;
+    /* The chart keeps its last width, so without this a narrower window could not make it smaller. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overview .hero__field {
+    display: flex;
+    flex-direction: column;
+  }
+  .overview .area-chart {
+    flex: 1;
+    height: auto;
+    min-height: 180px;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 14px;
+    align-items: start;
+    animation: page-in var(--dur-base) var(--ease-out) backwards;
+  }
+  .split .page {
+    animation: none;
+  }
+}
+/* The columns by the room the list has, for example next to an open asset. */
+@container list (max-width: 686px) {
   .asset-table__extra {
     display: none;
   }
 }
-@container list (max-width: 930px) {
+@container list (max-width: 556px) {
   .asset-table__account {
     display: none;
   }
@@ -967,7 +1040,6 @@
 }
 
 /* ----- The new look, second step ----- */
-.btn:active:not(:disabled) { transform: scale(0.97); }
 .tab svg { transition: transform 120ms ease-out; }
 .tab:active svg { transform: scale(0.88); }
 .icon-button { transition: transform 120ms ease-out; }
@@ -979,7 +1051,7 @@
 .topbar__title:has(.topbar__number--on) .topbar__name { opacity: 0; transform: translateY(-70%); }
 .topbar__title:has(.topbar__back) .topbar__number { left: auto; right: 8px; }
 /* The change says what it is made of. */
-.why { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; text-align: left; }
+.why { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; color: inherit; font-size: var(--fs-sm); text-align: left; }
 .why > .pill { transition: background-color var(--dur-fast); line-height: 28px; margin-right: 3px; }
 .why:active > .pill { background: #ffffff52; }
 @media (hover: hover) { .why:hover > .pill { background: #ffffff3d; } }
@@ -998,7 +1070,7 @@
 .entry + .entry > div > .line { border-top: 1px solid var(--line); }
 .entry--leaving { grid-template-rows: 0fr; opacity: 0; }
 .area-chart__tick { animation: fade-in 0.4s ease backwards; }
-@media (min-width: 1100px) { .overview__made > .fold--open:has(.lines) { flex: 1; } }
+@media (min-width: 768px) { .overview__made > .fold--open:has(.lines) { flex: 1; } }
 @media (max-width: 379px) { .hero__rest .card__header { padding-left: 12px; } .hero__rest .card__header .segmented__item { padding: 0 7px; } }
-@media (max-width: 339px) { .hero__rest .card__title { font-size: 16px; white-space: nowrap; } .hero__rest .card__header { gap: 4px; padding-right: 2px; } .hero__rest .card__header .segmented__item { padding: 0 6px; font-size: 13px; } }
-@media (min-width: 1100px) { .changes > .line { min-height: 36px; padding-block: 3px; } .changes .line__main { display: flex; align-items: baseline; gap: 10px; } }
+@media (max-width: 339px) { .hero__rest .card__title { font-size: var(--fs-md); white-space: nowrap; } .hero__rest .card__header { gap: 4px; padding-right: 2px; } .hero__rest .card__header .segmented__item { padding: 0 6px; font-size: var(--fs-2xs); } }
+@media (min-width: 1024px) and (pointer: fine) { .changes > .line { min-height: 36px; padding-block: 3px; } .changes .line__main { display: flex; align-items: baseline; gap: 10px; } }

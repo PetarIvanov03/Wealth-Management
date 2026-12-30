@@ -11,7 +11,7 @@ import { StackedBar } from '../ui/charts';
 import { Button, Card, EmptyState, Fold, RangeBar, ResultBadge, SegmentedControl, Skeleton, Switch } from '../ui/components';
 import { formatDateLong, formatMonth, formatPercent, formatTime } from '../ui/format';
 import { Change, Hero } from '../ui/Hero';
-import { DESKTOP_QUERY, useMediaQuery } from '../ui/useMediaQuery';
+import { useMediaQuery, WIDE_QUERY } from '../ui/useMediaQuery';
 import { CATEGORY_NAMES, sinceMonth, useSurface } from './shared';
 
 const POSITIVE: Exclude<Category, 'liability'>[] = ['investment', 'cash', 'other'];
@@ -22,7 +22,7 @@ export function Overview() {
   const [by, setBy] = useState<By>('category');
   const { status, error, data, portfolio, reload } = usePortfolio();
   const surface = useSurface();
-  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const wide = useMediaQuery(WIDE_QUERY);
   if (status === 'loading') return <OverviewSkeleton />;
   if (status === 'error' || !data || !portfolio) {
     return (
@@ -63,7 +63,7 @@ export function Overview() {
   }
   return (
     <div className="page overview">
-      {desktop ? (
+      {wide ? (
         <>
           <NetWorth onWhy={() => setBy('change')} />
           <Card flush className="overview__made">

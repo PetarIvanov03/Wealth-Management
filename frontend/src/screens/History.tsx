@@ -5,7 +5,7 @@ import { Card, SegmentedControl } from '../ui/components';
 import { formatMonth } from '../ui/format';
 import { Change, Hero } from '../ui/Hero';
 import { useMoney, usePreferences } from '../ui/preferences';
-import { DESKTOP_QUERY, useMediaQuery } from '../ui/useMediaQuery';
+import { useMediaQuery, WIDE_QUERY } from '../ui/useMediaQuery';
 import { CATEGORY_NAMES, sinceMonth } from './shared';
 
 type Range = '6m' | '1y' | 'all';
@@ -96,7 +96,7 @@ export function History() {
 function Months({ points }: { points: MonthPoint[] }) {
   const { data } = usePortfolio();
   const money = useMoney();
-  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const wide = useMediaQuery(WIDE_QUERY);
   const saved = new Map(data!.snapshots.map((s) => [s.snapshotMonth, s.payload]));
   if (saved.size === 0) return <p className="note">A snapshot of your net worth is saved on the first unlock of every month, when all prices are there.</p>;
   const months = monthRange(points[0]!.month, points.at(-1)!.month);
@@ -106,7 +106,7 @@ function Months({ points }: { points: MonthPoint[] }) {
       <thead>
         <tr>
           <th scope="col">Month</th>
-          {desktop && ['Investments', 'Cash', 'Other', 'Liabilities'].map((h) => <th key={h} scope="col">{h}</th>)}
+          {wide && ['Investments', 'Cash', 'Other', 'Liabilities'].map((h) => <th key={h} scope="col">{h}</th>)}
           <th scope="col">Net worth</th>
           <th scope="col">Change</th>
         </tr>
@@ -118,7 +118,7 @@ function Months({ points }: { points: MonthPoint[] }) {
             return (
               <tr key={m}>
                 <td>{formatMonth(m)}</td>
-                <td colSpan={desktop ? 6 : 2} className="muted">
+                <td colSpan={wide ? 6 : 2} className="muted">
                   No snapshot
                 </td>
               </tr>
@@ -129,8 +129,8 @@ function Months({ points }: { points: MonthPoint[] }) {
           return (
             <tr key={m}>
               <td>{formatMonth(m)}</td>
-              {desktop && [p.investments, p.cash, p.other].map((v, i) => <td key={i}>{money(v)}</td>)}
-              {desktop && <td className={p.liabilities > 0 ? 'negative' : undefined}>{money(-p.liabilities)}</td>}
+              {wide && [p.investments, p.cash, p.other].map((v, i) => <td key={i}>{money(v)}</td>)}
+              {wide && <td className={p.liabilities > 0 ? 'negative' : undefined}>{money(-p.liabilities)}</td>}
               <td className="months__total">{money(p.netWorth)}</td>
               <td className={change == null ? undefined : change < 0 ? 'negative' : 'positive'}>{change != null && money(change, 'EUR', { sign: true })}</td>
             </tr>
