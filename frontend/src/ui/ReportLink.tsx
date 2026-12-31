@@ -1,5 +1,10 @@
 declare const __VERSION__: string;
 
+/** The last line of the settings. */
+export function Version() {
+  return <p className="muted">Version {__VERSION__}</p>;
+}
+
 /**
  * Opens the page where people report a problem in any of the apps (repo `portfolio`). The page shows everything it gets
  * from the address: only the app and its version. No user, no amounts.

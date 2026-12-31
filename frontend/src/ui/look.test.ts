@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLOURS, DEFAULT_LOOK, lookColours, parseLook } from './look';
+import { barColour, COLOURS, DEFAULT_LOOK, lookColours, parseLook } from './look';
 
 describe('look', () => {
   it('uses the defaults for nothing, rubbish and null', () => {
@@ -21,5 +21,13 @@ describe('look', () => {
     const look = { layout: 'full', card: 'plum', portions: 'petrol', page: 'steel' } as const;
     expect(lookColours(look)['--B']).toBe('#87527c');
     expect(lookColours({ ...look, layout: 'card' })['--B']).toBe('#4c6680');
+  });
+
+  it('gives the bar of the browser a plain colour, darker than the chosen one', () => {
+    const full = { layout: 'full', card: 'soft', portions: 'petrol', page: 'soft' } as const;
+    for (const look of [full, { ...full, layout: 'card' } as const])
+      for (const dark of [true, false]) expect(barColour(look, dark)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(barColour(full, false)).toBe('#243a78');
+    expect(barColour({ ...full, layout: 'card' }, true)).toBe('#0b0b0d');
   });
 });

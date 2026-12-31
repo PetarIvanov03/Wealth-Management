@@ -1,4 +1,4 @@
-/* App shell (ui-design.md §3). Phone and tablet under 1100 px, computer from 1100 px. */
+/* App shell (ui-design.md §3). Phone under 768 px, tablet with the tabs in the top bar, computer with a side menu from 1024 px. */
 
 /* ----- The field of colour ----- */
 /* A fixed layer behind everything. Full screen: colour on top that fades down the whole screen. Card: only the page. */
@@ -47,6 +47,8 @@
 }
 
 .shell {
+  /* A screen that slides in never makes the page wider. */
+  overflow-x: clip;
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
@@ -63,7 +65,7 @@
   place-items: center;
   background: color-mix(in srgb, var(--h1) 78%, #0b0d14);
   color: #fff;
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
   font-weight: 550;
 }
 
@@ -83,7 +85,7 @@
 .topbar__title {
   flex: 1;
   min-width: 0;
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -95,7 +97,7 @@
   margin-left: -8px;
   padding-right: var(--sp-3);
   color: inherit;
-  font-size: 17px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .icon-button {
@@ -153,7 +155,7 @@
   justify-items: center;
   gap: 6px;
   color: var(--text-3);
-  font-size: 12.5px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -207,14 +209,81 @@
   background: #ffffff2e;
 }
 
+/* ----- Tablet: the tabs lie over the top bar ----- */
 @media (min-width: 768px) {
+  .shell {
+    --deep: 490px;
+  }
   .content {
-    max-width: 744px;
+    max-width: 1024px;
+    padding: 14px 14px 24px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tabbar {
+    /* In the middle, but never over the buttons on the right. */
+    inset: var(--banner-h) max(100px, calc(50% - 270px)) auto auto;
+    width: 540px;
+    height: var(--topbar-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: color-mix(in srgb, var(--text) var(--card), #fff);
+  }
+  /* The chosen tab beside it says the same, so the name is only for screen readers. */
+  .topbar .topbar__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .topbar__number {
+    max-width: calc(100vw - 664px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tabbar__line {
+    inset: auto auto 0 0;
+  }
+  .tabbar__line::before {
+    width: calc(100% - 24px);
+    border-radius: 3px 3px 0 0;
+    background: color-mix(in srgb, var(--accent) var(--card), #fff);
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: var(--fs-xs);
+  }
+  .tab,
+  .tab[aria-current] {
+    color: inherit;
+  }
+  .tab svg {
+    flex: none;
+    width: 19px;
+  }
+  .plus > span {
+    width: 64px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  [data-layout='full'] .plus > span {
+    background: #fff;
+    color: color-mix(in srgb, var(--H) 92%, #000);
+  }
+  .tabbar :focus-visible,
+  .plus:focus-visible > span {
+    outline-color: currentColor;
+    outline-offset: -3px;
   }
 }
 
 /* ----- Computer ----- */
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .shell {
     --deep: 450px;
     display: grid;
@@ -226,7 +295,7 @@
   }
   /* White words stand on the left, so the full colour goes down behind the last of them. */
   .backdrop__plain {
-    --end: calc(330px + var(--banner-h));
+    --end: calc(390px + var(--banner-h));
     background: linear-gradient(
       180deg,
       var(--h1) 0,
@@ -279,13 +348,13 @@
     align-items: center;
     gap: 10px;
     padding: 0 6px 12px;
-    font-size: 15px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     white-space: nowrap;
   }
   .sidebar__add {
     margin: 0 0 10px;
-    min-height: 42px;
+    min-height: 44px;
   }
   [data-layout='full'] .sidebar__add {
     background: #fff;
@@ -300,13 +369,13 @@
     align-items: center;
     gap: 11px;
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
     padding: 0 10px;
     border: 0;
     border-radius: var(--radius-sm);
     background: none;
     color: inherit;
-    font-size: 15px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     transition: background-color var(--dur-fast);
   }
@@ -318,7 +387,7 @@
     background: var(--accent-soft);
   }
   [data-layout='full'] .nav-item[aria-current] {
-    background: #ffffff2e;
+    background: #ffffff1f;
   }
   /* Down here the field has faded to the page. */
   .sidebar__footer {
@@ -329,7 +398,7 @@
   .sidebar__user {
     display: block;
     padding: 0 10px 4px;
-    font-size: 15px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -349,7 +418,7 @@
 }
 
 /* ----- Pulling the screens left and right ----- */
-@media (max-width: 1099px) {
+@media (max-width: 1023px) {
   .shell {
     overflow-x: clip;
   }

@@ -52,7 +52,7 @@
   border-top: 1px solid var(--line);
   background: var(--surface-0);
   color: var(--text-3);
-  font-size: 14.5px;
+  font-size: var(--fs-xs);
 }
 
 /* ----- Rows of a panel ----- */
@@ -154,7 +154,7 @@ dl + .line {
 }
 .line__share {
   color: var(--text-3);
-  font-size: 14.5px;
+  font-size: var(--fs-xs);
   text-align: right;
 }
 .line__sign {
@@ -211,12 +211,13 @@ dl + .line {
   padding: 10px var(--sp-4) 12px;
   border-top: 1px solid var(--line);
   color: var(--text-3);
-  font-size: 14.5px;
+  font-size: var(--fs-xs);
 }
 .text-button {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 44px;
+  margin-block: -11px;
   color: inherit;
   font-weight: 700;
   text-decoration: underline;
@@ -436,7 +437,7 @@ dl + .line {
   }
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.97);
 }
 .btn:disabled {
   cursor: not-allowed;
@@ -476,7 +477,7 @@ dl + .line {
   min-height: 54px;
   overflow: hidden;
   isolation: isolate;
-  font-size: 18px;
+  font-size: var(--fs-lg);
 }
 .btn--save::before {
   content: '';
@@ -569,7 +570,7 @@ dl + .line {
   border: 0;
   outline: 0;
   background: none;
-  font-size: 18px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .input input::placeholder,
@@ -577,8 +578,9 @@ dl + .line {
   color: var(--text-3);
   opacity: 1;
 }
-/* Safari centres a date and gives it its own height. */
+/* Safari centres a date and gives it its own height. Smaller, so that the year is not under the icon in half a phone. */
 .input input[type='date'] {
+  font-size: var(--fs-md);
   -webkit-appearance: none;
   appearance: none;
   min-height: 0;
@@ -596,7 +598,7 @@ dl + .line {
 }
 .input__prefix {
   color: var(--text-3);
-  font-size: 18px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .search {
@@ -724,6 +726,7 @@ dl + .line {
     width var(--dur-base) var(--ease-out);
 }
 .segmented__item {
+  min-width: 44px;
   min-height: 48px;
   padding: 0 12px;
   border: 0;
@@ -772,7 +775,7 @@ dl + .line {
   }
   .line__pair--note .line__value,
   .line__pair .line__note {
-    font-size: 13px;
+    font-size: var(--fs-2xs);
   }
 }
 
@@ -839,7 +842,7 @@ dl + .line {
   padding: 10px var(--sp-4);
   border-bottom: 1px solid var(--line);
   color: var(--text-3);
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: left;
 }
@@ -1101,7 +1104,7 @@ dl + .line {
 .toast__close {
   display: grid;
   place-items: center;
-  width: 40px;
+  width: 44px;
   opacity: 0.8;
 }
 @keyframes toast-in {
@@ -1116,7 +1119,7 @@ dl + .line {
     transform: translateY(28px) scale(0.96);
   }
 }
-@media (min-width: 1100px) {
+@media (min-width: 768px) {
   .toasts {
     bottom: 28px;
   }

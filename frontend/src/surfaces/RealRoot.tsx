@@ -19,6 +19,7 @@ import { ImportScreen } from '../screens/ImportScreen';
 import { Overview } from '../screens/Overview';
 import { Settings } from '../screens/Settings';
 import { SurfaceProvider, type Surface } from '../screens/shared';
+import type { SheetState } from '../screens/useDraft';
 import { CountUpProvider } from '../ui/AnimatedNumber';
 import { AppShell, type AppShellChildren } from '../ui/AppShell';
 import { Callout, Skeleton } from '../ui/components';
@@ -80,8 +81,8 @@ function UnlockedApp() {
   const toast = useToast();
   const ds = useMemo(() => new SupabaseDataSource(db, holder), [db, holder]);
   const [ready, setReady] = useState(false);
-  const [entrySheet, setEntrySheet] = useState<{ open: boolean; assetId?: string; entry?: Entry }>({ open: false });
-  const [assetSheet, setAssetSheet] = useState<{ open: boolean; asset?: Asset }>({ open: false });
+  const [entrySheet, setEntrySheet] = useState<SheetState & { assetId?: string; entry?: Entry }>({ open: false });
+  const [assetSheet, setAssetSheet] = useState<SheetState & { asset?: Asset }>({ open: false });
 
   useAutoLock(true, () => {
     lock();
@@ -131,8 +132,8 @@ function UnlockedApp() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             ))}
-            <EntrySheet open={entrySheet.open} assetId={entrySheet.assetId} entry={entrySheet.entry} onClose={() => setEntrySheet((s) => ({ ...s, open: false }))} />
-            <AssetSheet open={assetSheet.open} asset={assetSheet.asset} onClose={() => setAssetSheet((s) => ({ ...s, open: false }))} />
+            <EntrySheet {...entrySheet} onClose={() => setEntrySheet((s) => ({ ...s, open: false }))} onReopen={() => setEntrySheet((s) => ({ ...s, open: true, resumed: true }))} />
+            <AssetSheet {...assetSheet} onClose={() => setAssetSheet((s) => ({ ...s, open: false }))} onReopen={() => setAssetSheet((s) => ({ ...s, open: true, resumed: true }))} />
           </SurfaceProvider>
         </CountUpProvider>
       </PortfolioProvider>
