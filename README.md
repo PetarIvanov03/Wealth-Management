@@ -7,11 +7,11 @@
 **A private net worth tracker for a few people, encrypted in the browser.**<br />
 ETFs, gold, cash, savings, a car, loans: all in one place. The database only ever sees ciphertext.
 
-[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-2456d6?style=for-the-badge)](https://petarivanov03.github.io/Wealth-Management/#/demo)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-2456d6?style=for-the-badge)](https://petarivanov03.github.io/wealth-management/#/demo)
 &nbsp;
-[![Release](https://img.shields.io/github/v/release/PetarIvanov03/Wealth-Management?style=for-the-badge&color=62d08c)](https://github.com/PetarIvanov03/Wealth-Management/releases)
+[![Release](https://img.shields.io/github/v/release/PetarIvanov03/wealth-management?style=for-the-badge&color=62d08c)](https://github.com/PetarIvanov03/wealth-management/releases)
 &nbsp;
-[![Deploy](https://github.com/PetarIvanov03/Wealth-Management/actions/workflows/deploy.yml/badge.svg)](https://github.com/PetarIvanov03/Wealth-Management/actions/workflows/deploy.yml)
+[![Deploy](https://github.com/PetarIvanov03/wealth-management/actions/workflows/deploy.yml/badge.svg)](https://github.com/PetarIvanov03/wealth-management/actions/workflows/deploy.yml)
 
 React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbsp;·&nbsp; GitHub Pages
 
@@ -23,7 +23,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 > **Beta.** Still being built: screens and calculations can change. Keep your own record of anything important.
 
 > [!NOTE]
-> **Try the demo** (made-up data, no login): **https://petarivanov03.github.io/Wealth-Management/#/demo**. The real app on the same site needs an account created by the admin.
+> **Try the demo** (made-up data, no login): **https://petarivanov03.github.io/wealth-management/#/demo**. The real app on the same site needs an account created by the admin.
 
 <p align="center">
   <picture>
@@ -201,7 +201,7 @@ npm run screenshots          # the pictures above, from the demo
 
 - **Git flow:** `feature/*` → `develop` → `release/*` → `main`, plus `hotfix/*` from `main`.
 - **CI/CD:** every branch runs the tests; a merge to `main` builds and deploys to GitHub Pages and applies the migrations to production.
-- **Versions:** each release gets a number by itself, `2026.12.1`, with a page under [Releases](https://github.com/PetarIvanov03/Wealth-Management/releases).
+- **Versions:** each release gets a number by itself, `2026.12.1`, with a page under [Releases](https://github.com/PetarIvanov03/wealth-management/releases).
 - **Migrations:** schema changes are files in `supabase/migrations/`, checked with `supabase db reset` before merging to `develop`.
 
 ## 📚 Documentation
