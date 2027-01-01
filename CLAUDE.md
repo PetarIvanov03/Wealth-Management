@@ -139,7 +139,6 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 | `main` | — | — | Production: deployed to GitHub Pages, migrations pushed to production. Only release and hotfix merges. |
 | `develop` | `main` | — | Integration; the base for PRs. |
 | `feature/<name>` | `develop` | `develop` | One feature, fix or docs change per branch. |
-| `release/<version>` | `develop` | `main` and `develop` | Stabilisation before a release, when one is needed. |
 | `hotfix/<name>` | `main` | `main` and `develop` | Urgent fix to production. |
 | `experiment/<name>` | `develop` | never | Trying uncertain ideas; no PR. |
 
