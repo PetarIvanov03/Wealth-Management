@@ -221,10 +221,14 @@ export function AppShell({
   );
 }
 
+/** The drawing of the app icon (public/favicon.svg), in the chosen colour or white on the field. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="logo">
-      <path d="M8 22V12l4 6 4-8 4 8 4-6v10" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 128 128" aria-hidden="true" className="logo">
+      <circle className="logo__coin" cx="26" cy="39" r="20" />
+      <rect x="10" y="76" width="32" height="42" rx="9" opacity="0.5" />
+      <rect x="48" y="50" width="32" height="68" rx="9" opacity="0.75" />
+      <rect x="86" y="12" width="32" height="106" rx="9" />
     </svg>
   );
 }

@@ -7,11 +7,11 @@
 **A private net worth tracker for a few people, encrypted in the browser.**<br />
 ETFs, gold, cash, savings, a car, loans: all in one place. The database only ever sees ciphertext.
 
-[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-2456d6?style=for-the-badge)](https://petarivanov03.github.io/Wealth-Management/#/demo)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-2456d6?style=for-the-badge)](https://wealth.ivanovp.site/#/demo)
 &nbsp;
-[![Release](https://img.shields.io/github/v/release/PetarIvanov03/Wealth-Management?style=for-the-badge&color=62d08c)](https://github.com/PetarIvanov03/Wealth-Management/releases)
+[![Release](https://img.shields.io/github/v/release/PetarIvanov03/wealth-management?style=for-the-badge&color=62d08c)](https://github.com/PetarIvanov03/wealth-management/releases)
 &nbsp;
-[![Deploy](https://github.com/PetarIvanov03/Wealth-Management/actions/workflows/deploy.yml/badge.svg)](https://github.com/PetarIvanov03/Wealth-Management/actions/workflows/deploy.yml)
+[![Deploy](https://github.com/PetarIvanov03/wealth-management/actions/workflows/deploy.yml/badge.svg)](https://github.com/PetarIvanov03/wealth-management/actions/workflows/deploy.yml)
 
 React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbsp;·&nbsp; GitHub Pages
 
@@ -23,7 +23,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 > **Beta.** Still being built: screens and calculations can change. Keep your own record of anything important.
 
 > [!NOTE]
-> **Try the demo** (made-up data, no login): **https://petarivanov03.github.io/Wealth-Management/#/demo**. The real app on the same site needs an account created by the admin.
+> **Try the demo** (made-up data, no login): **https://wealth.ivanovp.site/#/demo**. The real app on the same site needs an account created by the admin.
 
 <p align="center">
   <picture>
@@ -69,7 +69,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 - 🎨 **Your own look:** light, dark or like the device, the net worth on the full screen or as a card, and separate colours for the background, the card and the portions. Saved on the device.
 - 👆 **Under the finger:** on a phone the screens are pulled left and right and the forms down, Back closes what is open first, a deleted entry comes back with "Undo", and a form closed by mistake comes back too.
 - 🖥️ **On every screen:** its own layout for a phone, a tablet and a computer, where the asset opens beside the list.
-- 🎮 **Demo** at `#/demo`: the full app on made-up data, with no database, no login and no price calls.
+- 🎮 **Demo** at `/demo` (leads to `#/demo`): the full app on made-up data, with no database, no login and no price calls.
 
 **Built to be trusted**
 - 🔐 **Encrypted in the browser:** names, quantities, prices, amounts and notes are encrypted with AES-GCM before they leave the device.
@@ -201,7 +201,7 @@ npm run screenshots          # the pictures above, from the demo
 
 - **Git flow:** `feature/*` → `develop` → `release/*` → `main`, plus `hotfix/*` from `main`.
 - **CI/CD:** every branch runs the tests; a merge to `main` builds and deploys to GitHub Pages and applies the migrations to production.
-- **Versions:** each release gets a number by itself, `2026.12.1`, with a page under [Releases](https://github.com/PetarIvanov03/Wealth-Management/releases).
+- **Versions:** each release gets a number by itself, `2026.12.1`, with a page under [Releases](https://github.com/PetarIvanov03/wealth-management/releases).
 - **Migrations:** schema changes are files in `supabase/migrations/`, checked with `supabase db reset` before merging to `develop`.
 
 ## 📚 Documentation

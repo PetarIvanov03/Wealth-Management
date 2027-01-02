@@ -8,7 +8,7 @@ Planning documents are kept outside this repo. If they are available in the sess
 
 - **Frontend**: React + Vite on **GitHub Pages**, `HashRouter`. In `frontend/` (TypeScript strict, Vitest; `npm run typecheck`, `npm test`, `npm run test:local` against Docker, `npm run build`).
 - **Backend**: **Supabase** (Postgres, Auth, RLS, Edge Functions `get-quotes` and `admin` in `supabase/functions/`). No server of our own. Local: `npx supabase functions serve`.
-- **Surfaces** (one site): the app (login required), `#/admin` (admin role only), `#/demo` (no login, no database).
+- **Surfaces** (one site): the app (login required), `#/admin` (admin role only), `#/demo` (no login, no database; `/demo` leads there through `public/demo/index.html`).
 - **Data-source interface**: the app reads and writes only through it. Two implementations: `SupabaseDataSource` (real) and `DemoDataSource` (in memory, loads `sample-data/demo.json`, its dates moved by whole months so that it ends in the current one, changes lost on reload). Demo prices are constants in the `DemoDataSource` code with source "Demo"; the Import format has no price section and is the same for demo and real data. Anything added to one implementation is added to the other.
 - **Demo** never calls Supabase or any price API; it shows a "Demo" banner and has no login, unlock, admin or backup.
 - The repo is **public**. Never commit a `service_role` key, API keys, passphrases, production passwords, real holdings or data exports.
@@ -139,7 +139,6 @@ Dates `YYYY-MM-DD` in inputs/tables, `20 Dec 2026` in headings. Numbers `1,234.5
 | `main` | — | — | Production: deployed to GitHub Pages, migrations pushed to production. Only release and hotfix merges. |
 | `develop` | `main` | — | Integration; the base for PRs. |
 | `feature/<name>` | `develop` | `develop` | One feature, fix or docs change per branch. |
-| `release/<version>` | `develop` | `main` and `develop` | Stabilisation before a release, when one is needed. |
 | `hotfix/<name>` | `main` | `main` and `develop` | Urgent fix to production. |
 | `experiment/<name>` | `develop` | never | Trying uncertain ideas; no PR. |
 
