@@ -201,12 +201,14 @@
 }
 .logo {
   flex: none;
-  border-radius: var(--radius-sm);
-  background: var(--grad);
+  fill: var(--accent);
+}
+.logo__coin {
+  fill: var(--coin);
 }
 [data-layout='full'] .sidebar .logo,
 [data-layout='full'] .access__brand .logo {
-  background: #ffffff2e;
+  fill: #fff;
 }
 
 /* ----- Tablet: the tabs lie over the top bar ----- */
