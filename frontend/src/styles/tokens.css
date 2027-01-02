@@ -69,6 +69,7 @@
   --tail-1: calc(52% + var(--dark) * 0.36);
   --tail-2: calc(16% + var(--dark) * 0.54);
   --grad: linear-gradient(160deg, var(--h1), var(--h2));
+  --coin: #ffc233; /* the sun of the app icon */
   --accent: color-mix(in srgb, color-mix(in srgb, var(--H) 48%, #fff) var(--dark), color-mix(in srgb, var(--H) 92%, #000));
   --accent-soft: color-mix(in srgb, color-mix(in srgb, var(--H) 24%, #17171a) var(--dark), color-mix(in srgb, var(--H) 14%, #fff));
   --tint: color-mix(in srgb, color-mix(in srgb, var(--H) 11%, #17171a) var(--dark), color-mix(in srgb, var(--H) 8%, #fff));
