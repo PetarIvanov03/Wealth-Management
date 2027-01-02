@@ -13,7 +13,7 @@ export function ReportLink() {
   const page = navigator.language.startsWith('bg') ? 'report/' : 'report/en/';
   const query = new URLSearchParams({ app: 'wealth', v: __VERSION__ });
   return (
-    <a className="report-link" href={`https://petarivanov03.github.io/portfolio/${page}?${query}`} target="_blank" rel="noopener">
+    <a className="report-link" href={`https://ivanovp.site/${page}?${query}`} target="_blank" rel="noopener">
       Report a problem
     </a>
   );

@@ -7,7 +7,7 @@
 **A private net worth tracker for a few people, encrypted in the browser.**<br />
 ETFs, gold, cash, savings, a car, loans: all in one place. The database only ever sees ciphertext.
 
-[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-2456d6?style=for-the-badge)](https://petarivanov03.github.io/wealth-management/#/demo)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-2456d6?style=for-the-badge)](https://wealth.ivanovp.site/#/demo)
 &nbsp;
 [![Release](https://img.shields.io/github/v/release/PetarIvanov03/wealth-management?style=for-the-badge&color=62d08c)](https://github.com/PetarIvanov03/wealth-management/releases)
 &nbsp;
@@ -23,7 +23,7 @@ React &nbsp;·&nbsp; Vite &nbsp;·&nbsp; Supabase &nbsp;·&nbsp; Web Crypto &nbs
 > **Beta.** Still being built: screens and calculations can change. Keep your own record of anything important.
 
 > [!NOTE]
-> **Try the demo** (made-up data, no login): **https://petarivanov03.github.io/wealth-management/#/demo**. The real app on the same site needs an account created by the admin.
+> **Try the demo** (made-up data, no login): **https://wealth.ivanovp.site/#/demo**. The real app on the same site needs an account created by the admin.
 
 <p align="center">
   <picture>
